@@ -159,7 +159,11 @@ function buildWordQ(h: H): GItem[] {
       return { s: `מכונה אחת אורזת ${a} קופסאות בשעה, ומכונה שנייה אורזת ${b} קופסאות בשעה. כמה קופסאות יארזו שתי המכונות יחד ב־${t} שעות?`, right: String(v), wr: h.nums(v, [a * t + b, a + b + t, (a + b) * (t + 1), (a + b) * (t - 1)]), d: 2, kind: 'wrate' } },
     () => { const n = ri(2, 6), p = ri(3, 9), m = ri(2, 5), q = ri(4, 12); const v = n * p + m * q
       return { s: `בחנות הספרים מחברת עולה ${p} ₪ ועט עולה ${q} ₪. קנו ${n} מחברות ו־${m} עטים. כמה שילמו בסך הכול?`, right: String(v), wr: h.nums(v, [n * q + m * p, (n + m) * p, v + p, v - q]), d: 2, kind: 'wratio' } },
-    () => { const n = ri(3, 8), each = ri(3, 9), extra = ri(2, 6) * n; const a = n * each - extra
+    () => { const n = ri(3, 8), each0 = ri(3, 9), k = ri(2, 6), extra = k * n
+      // the box must start with a positive number of stickers (a negative start like "-3" showed as "3" in RTL and the key was wrong for what the child read).
+      // same random draws as before, so every other question keeps its id and text.
+      const a = k < each0 ? n * (each0 - k) : k > each0 ? n * (k - each0) : n
+      const each = (a + extra) / n
       return { s: `בקופסה היו ${a} מדבקות, וסבא הוסיף עוד ${extra}. אם מחלקים את כל המדבקות שווה בשווה בין ${n} ילדים, כמה מדבקות יקבל כל ילד?`, right: String(each), wr: h.nums(each, [each + 1, each - 1, Math.floor(a / n), each + 2]), d: 2, kind: 'wmissing' } },
     () => { const y = ri(4, 9), k = ri(2, 6), m = ri(2, 3); const old = y + k, v = old * m
       return { s: `נועה בת ${y}. אחיה הגדול מבוגר ממנה ב־${k} שנים, וגיל אבא גדול פי ${m} מגיל האח הגדול. בן כמה אבא?`, right: String(v), wr: h.nums(v, [y * m, v + k, old + m, v - m]), d: 3, kind: 'wratio' } },

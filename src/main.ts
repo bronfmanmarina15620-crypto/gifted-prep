@@ -3,9 +3,11 @@ import { kindOf, KIND_HE, bankItem, GTYPES, GTYPE_META, GIFTED_TIPS, pickSession
 import { PHASES, PLAN_WEEKS, weekOf, phaseOf, taskFor, progress, dayKey } from './plan'
 import { conclusions, secs } from './insights'
 import { load, save, wipe, todayKey, type Data, type ExerciseLog } from './storage'
+import { migrateFixed } from './fixes'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
+try { if (migrateFixed(data, bankItem)) save(data) } catch { /* never block the app */ }
 type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'plan' | 'pin' | 'parent' | 'about'
 const SEEN_KEY = 'gifted-prep-skip-landing'
 let screen: Screen = localStorage.getItem(SEEN_KEY) ? 'home' : 'landing'
@@ -337,7 +339,8 @@ function card(r: ExerciseLog): string {
   const title = esc(strip(r.plain || it?.plain || r.itemId).replace(/^[^:]{0,20}:\s*/, ''))
   const ans = r.answers.length ? r.answers.map((a) => optText(it, a)).join(' ← ') : 'לא נבחרה תשובה'
   let body: string
-  if (it) {
+  if (it && r.plain && r.plain !== it.plain) body = `<p class="note">השאלה עודכנה אחרי התרגול הזה, ולכן לא מוצגות כאן האפשרויות.</p>`
+  else if (it) {
     const opts = it.options.map((o, k) => {
       const tries = r.answers.map((a, n) => (a === L[k] ? n + 1 : 0)).filter(Boolean)
       const ok = k === it.correct
