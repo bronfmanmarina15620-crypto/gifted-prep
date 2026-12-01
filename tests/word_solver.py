@@ -43,6 +43,16 @@ def heights(s):
     return want[0] if len(want) == 1 else 'אי אפשר לדעת'
 
 R = [
+ # v8 ladder: missing number & sharing (lm*)
+ (rf'הוסיפו לה עוד {N} עפרונות, ועכשיו יש בה {N} עפרונות', lambda b, t: t - b),
+ (rf'^{N} ילדים חילקו ביניהם {N} מדבקות שווה בשווה', lambda n, t: t / n),
+ (rf'{N} \+ □ = {N}', lambda a, c: c - a),
+ (rf'סבתא אפתה {N} עוגיות וסידרה אותן בצלחות, {N} עוגיות בכל צלחת', lambda t, k: t / k),
+ (rf'□ × {N} = {N}', lambda a, p: p / a),
+ (rf'{N} − □ = {N}', lambda a, c: a - c),
+ (rf'^{N} חברים חילקו ביניהם שווה בשווה {N} קלפים, ונשארו {N}', lambda n, t, r: (t - r) / n),
+ (rf'כפלה אותו ב־{N} והוסיפה {N}, וקיבלה {N}', lambda a, c, v: (v - c) / a),
+ (rf'{N} × □ \+ {N} = {N}', lambda a, c, d: (d - c) / a),
  (rf'קרא[ה]? {N} עמודים בכל יום במשך {N} ימים, ועוד {N} עמודים', lambda a, d, e: a * d + e),
  (rf'יש {N} שקלים\. \S+ \S+ {N} מחברות, כל אחת ב־{N} שקלים', lambda h, k, p: h - k * p),
  (rf'בכיתה {N} ילדים\. רוצים לחלק אותם לקבוצות של {N}', lambda t, p: t // p),
@@ -132,7 +142,7 @@ bad, total, skipped = [], 0, 0
 for it in B:
     if it['type'] != 'word' or it.get('retired'): continue
     s = re.sub(r'<[^>]+>', '', it['stem']).strip().replace('מחליק מטר אחד', 'מחליק 1 מטרים')
-    if re.match(r'wv\d', it['id']): skipped += 1; continue  # digit riddles: tests/word_check.py
+    if re.match(r'(wv|lv)\d', it['id']): skipped += 1; continue  # digit riddles: tests/word_check.py
     total += 1
     neg = re.search(r'(^|[\s(])-\d', s) or re.search(r'היו 0 ', s)
     ans = solve(s)

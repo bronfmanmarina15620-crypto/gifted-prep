@@ -25,7 +25,7 @@ def clue(c):
     raise ValueError('unknown clue: ' + c)
 bad = 0; n = 0
 for it in B:
-    if not re.match(r'wv\d', it['id']): continue
+    if not re.match(r'(wv|lv)\d', it['id']): continue
     n += 1
     s = re.sub('<[^>]+>', '', it['stem'])
     three = 'בן 3 ספרות' in s

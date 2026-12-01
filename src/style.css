@@ -540,3 +540,58 @@ details.ex>summary b::before{content:none}
 .g-row4{direction:ltr;display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}.g-row4 .g-cell svg{width:62px;height:62px}
 .g-mat3{direction:ltr;display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;margin:6px auto}
 .g-how{font-size:.98rem;line-height:1.55;background:#fff8e1;border:1px solid #f3d27a;border-radius:10px;padding:8px 10px;margin:6px 0 8px;text-align:right;color:#4a3b00}
+
+/* ---------- v8: paper-style mock test, review, paper practice ---------- */
+.primary.alt { background: var(--sky); }
+.ghost.wide { display: block; width: 100%; margin-top: 8px; text-align: center; }
+.ghost.mini { min-height: 32px; padding: 4px 10px; font-size: 12px; margin: 4px 0; }
+.ghost:disabled { opacity: .4; cursor: default; }
+.g-opt.sel { border-color: var(--sky); background: #eaf4ff; box-shadow: 0 0 0 3px #cfe5ff inset; }
+.g-opt.sel .g-letter::after { content: ' ✖'; color: #2a6db5; }
+.g-opt.right { border-color: var(--mint); background: #e9fbf5; }
+.g-opt.right .g-letter::after { content: ' ✓'; color: var(--mint); }
+.g-opt.wrong { border-color: var(--bad); background: #fff1f2; }
+.g-opt:disabled { opacity: 1; color: var(--ink); }
+.qmap { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 4px 0 2px; }
+.qm { position: relative; min-height: 34px; border-radius: 10px; border: 2px solid var(--line); background: #fff; font-weight: 700; font-family: inherit; font-size: 14px; color: var(--ink); padding: 0; cursor: pointer; }
+.qm.done { background: #e9fbf5; border-color: #9fe3cf; }
+.qm.empty { background: #fff; }
+.qm.flag { border-color: #f59e0b; }
+.qm.cur { box-shadow: 0 0 0 3px var(--pink) ; }
+.qm i { position: absolute; top: -9px; left: -4px; font-style: normal; font-size: 12px; }
+.qm-legend { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 10px; }
+.qm-legend .qm { display: inline-flex; align-items: center; justify-content: center; min-height: 20px; min-width: 22px; font-size: 11px; cursor: default; }
+.exnav { display: flex; gap: 6px; margin-top: 12px; }
+.exnav .ghost { flex: 1; font-size: 14px; color: var(--ink); }
+.flagbtn.on { background: #fff6e0; border-color: #f59e0b; color: #a15c00; }
+.g-remind { background: #fff6e0; border: 1px solid #ffd98a; color: #8a5300; border-radius: 12px; padding: 8px 10px; font-weight: 700; font-size: 14px; margin-bottom: 8px; line-height: 1.5; }
+.g-remind[hidden] { display: none; }
+.why { background: #f3f8ff; border: 1px solid #d6e8ff; border-radius: 16px; padding: 10px 12px; margin-top: 10px; color: var(--ink); text-align: right; font-weight: 400; line-height: 1.6; font-size: 15px; }
+.why p { margin: 6px 0 0; }
+.g-eq { display: inline-block; direction: ltr; unicode-bidi: isolate; font-weight: 700; white-space: nowrap; background: #fff; border-radius: 6px; padding: 0 4px; }
+.fill { color: #1f6f50; background: #e9fbf5; border-radius: 6px; padding: 0 4px; }
+.rev-ans { background: #e9fbf5; border-color: #9fe3cf; font-size: 16px; }
+.review .qcard { margin-bottom: 8px; }
+.mock-ul { padding-inline-start: 18px; }
+.mock-ul li { margin: 6px 0; }
+.pp-types { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; font-size: 14px; }
+.sheet { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 12px; margin-top: 16px; }
+.ps-head h2 { margin: 0 0 6px; font-size: 18px; }
+.psec h3 { border-bottom: 2px solid #223; padding-bottom: 4px; margin-top: 18px; }
+.pq { border: 1px solid #ddd; border-radius: 10px; padding: 8px 10px; margin: 10px 0; text-align: center; }
+.pq-h { text-align: right; font-weight: 700; margin-bottom: 6px; }
+.pq-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 8px; text-align: right; }
+.pq-opt { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.pq-box { display: inline-block; width: 18px; height: 18px; border: 2px solid #223; border-radius: 3px; flex: none; }
+.pkey { margin-top: 20px; }
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; }
+  .no-print, .fb-btn, .fb-note { display: none !important; }
+  .wrap { max-width: none !important; padding: 0 !important; }
+  .sheet { border: none; padding: 0; margin: 0; }
+  .pq { break-inside: avoid; page-break-inside: avoid; }
+  .psec h3, .psec > p.note { break-after: avoid; page-break-after: avoid; }
+  .pkey { break-before: page; page-break-before: always; }
+  .g-numgrid td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

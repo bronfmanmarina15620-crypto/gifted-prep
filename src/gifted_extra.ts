@@ -267,7 +267,7 @@ function wordGen(h: H, seed: number, prefix: string, count: number, kind: string
 // digit riddles: clue list, brute force over 10..99 (or 100..999) so exactly one number fits
 type Clue = { t: string; f: (n: number) => boolean }
 const dg = (n: number) => String(n).split('').map(Number)
-function digitRiddle(ri: (a: number, b: number) => number, d: D): WQ | null {
+export function digitRiddle(ri: (a: number, b: number) => number, d: D): WQ | null {
   const three = d === 3 && ri(0, 1) === 1
   const lo = three ? 100 : 10, hi = three ? 999 : 99
   const n = ri(lo, hi)

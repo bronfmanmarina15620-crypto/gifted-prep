@@ -4,7 +4,11 @@ export type ExerciseLog = {
   answers: string[]; attempts: number; ms: number; outcome: 'first' | 'solved' | 'help'; plain?: string
   fixed?: string // set when the question's answer key was corrected after this attempt
 }
-export type Data = { log: ExerciseLog[]; pin?: string; planStart?: string; mocks: { at: number; ok: number; total: number }[]; voided?: ExerciseLog[] }
+// v8: a mock also keeps its questions (answer index or null = skipped, f = flagged) for the "learn from mistakes" review.
+// Older mocks have only at/ok/total; their questions are rebuilt from the log rows saved at the same moment.
+export type MockItem = { id: string; a: number | null; f?: 1 }
+export type Mock = { at: number; ok: number; total: number; mode?: 'full' | 'breaks' | 'single'; items?: MockItem[] }
+export type Data = { log: ExerciseLog[]; pin?: string; planStart?: string; mocks: Mock[]; voided?: ExerciseLog[] }
 const KEY = 'gifted-prep-v1'
 export function load(): Data {
   try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return { log: d.log || [], pin: d.pin, planStart: d.planStart, mocks: d.mocks || [], voided: d.voided } }

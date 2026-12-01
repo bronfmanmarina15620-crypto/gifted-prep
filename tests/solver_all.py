@@ -115,7 +115,7 @@ def consistent(p, v, it):
         return fits1([(a, l) for a, l, r in rows]) and fits1([(a, r) for a, l, r in rows])
     return _orig(p, v, it)
 
-ALIAS = {'nh': 'nr', 'nj': 'nx', 'ny': 'nz', 'nk': 'na', 'pf': 'pb'}  # v7 prefixes use the same layouts
+ALIAS = {'nh': 'nr', 'nj': 'nx', 'ny': 'nz', 'nk': 'na', 'pf': 'pb', 'lt': 'nz', 'lb': 'pb', 'la': 'na', 'lg': 'ng', 'ls': 'ns', 'lc': 'nx'}  # v7 prefixes use the same layouts
 bad, total, per = [], 0, {}
 for it in B:
     p = re.sub(r'\d+[a-c]?$', '', it['id'])

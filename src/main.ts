@@ -2,17 +2,18 @@ import './style.css'
 import { kindOf, KIND_HE, bankItem, GTYPES, GTYPE_META, GIFTED_TIPS, pickSession, pickExamChapter, type GItem, type GType } from './gifted'
 import { PHASES, PLAN_WEEKS, weekOf, phaseOf, taskFor, progress, dayKey } from './plan'
 import { conclusions, secs } from './insights'
-import { load, save, wipe, todayKey, type Data, type ExerciseLog } from './storage'
+import { load, save, wipe, todayKey, type Data, type ExerciseLog, type MockItem } from './storage'
 import { migrateFixed } from './fixes'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
 try { if (migrateFixed(data, bankItem)) save(data) } catch { /* never block the app */ }
-type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'plan' | 'pin' | 'parent' | 'about'
+type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about'
 const SEEN_KEY = 'gifted-prep-skip-landing'
 let screen: Screen = localStorage.getItem(SEEN_KEY) ? 'home' : 'landing'
 const HELP_MSG = 'כדאי לבקש מאמא, מאבא או מהמורה להסביר את התרגיל הזה'
 const SESSION_N = 12
+const L = 'אבגד'
 const OFFICIAL_DESC = 'https://meyda.education.gov.il/files/gifted/test-shlav2-description.pdf'
 const OFFICIAL_EX = 'https://meyda.education.gov.il/files/gifted/test-shlav2-example.pdf'
 const OFFICIAL_ANS = 'https://meyda.education.gov.il/files/gifted/test-shlav2-example-answers.pdf'
@@ -68,7 +69,7 @@ function shell(inner: string, right = ''): void {
 }
 function go(s: Screen): void { stopTimer(); screen = s; render(); window.scrollTo(0, 0) }
 function render(): void {
-  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout } as Record<Screen, () => void>)[screen]()
+  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout } as Record<Screen, () => void>)[screen]()
 }
 
 
@@ -82,11 +83,11 @@ function renderLanding(): void {
     <div class="panel calm"><b>🎯 המטרה</b><p>להכיר את המבחן ולהגיע אליו רגועים. זה לא "שינון" ולא אימון בכוח.</p><p>🌱 ${CALM}</p></div>
     <div class="panel"><b>חמישה סוגי שאלות</b><ul class="land-ul">${types}</ul></div>
     <div class="panel"><b>מה יש באתר?</b><ul class="land-ul">
-      <li>✏️ תרגול לכל סוג שאלה, וגם תרגול מעורב</li><li>📝 מבחן דמה מלא עם שעון</li>
+      <li>✏️ תרגול לכל סוג שאלה, וגם תרגול מעורב</li><li>📝 מבחן דמה עם שעון, כמו על נייר: מדלגים, מסמנים 🚩 וחוזרים</li><li>🔎 לומדים מהטעויות אחרי מבחן הדמה</li><li>🖨️ דפי תרגול להדפסה, עם תשובון</li>
       <li>🗓️ תוכנית תרגול ל-5 חודשים</li><li>👪 מסך הורים: מה הולך טוב, מה קשה, ומה כדאי לתרגל מחר</li></ul></div>
     <div class="panel"><b>איך משתמשים?</b><ul class="land-ul">
       <li>⏱️ בערך 20 דקות ביום, וזה מספיק</li><li>🔁 בכל שאלה יש עד 3 ניסיונות</li>
-      <li>🙈 התשובה לא נחשפת, כדי שהילדים יחשבו בעצמם</li><li>🤝 לא הצליח? מבקשים מאמא, מאבא או מהמורה להסביר</li></ul></div>
+      <li>🙈 התשובה לא נחשפת מיד, כדי שהילדים יחשבו בעצמם. אחרי 3 ניסיונות מופיע הסבר קצר על החוק (בחלק מהשאלות)</li><li>🤝 לא הצליח? מבקשים מאמא, מאבא או מהמורה להסביר</li></ul></div>
     <div class="panel"><b>🔒 פרטיות</b>${PRIVACY_FULL}</div>
     <div class="panel"><ul class="land-ul">
       <li>💛 חינם לגמרי</li>
@@ -107,11 +108,12 @@ function renderHome(): void {
     <p class="lead">תרגול חינמי לשלב ב׳ של מבחן המחוננים, כיתה ג׳. חמישה סוגי שאלות, מבחן דמה ותוכנית ל-5 חודשים.</p>
     <div class="mod-grid" id="mods"></div>
     <button class="primary" id="btnMixed">🎲 תרגול מעורב</button>
-    <button class="primary" id="btnExam">📝 מבחן דמה מלא</button>
+    <button class="primary" id="btnExam">📝 מבחן דמה</button>
+    <button class="ghost" id="btnPaper">🖨️ תרגול על נייר</button>
     <button class="ghost" id="btnPlan">🗓️ תוכנית ל-5 חודשים</button>
     <button class="ghost" id="btnParent">👪 מסך הורים</button>
     <p class="note"><a href="#" id="lnkLanding">מה זה האתר? ואיך משתמשים</a></p>
-    <p class="note">בכל שאלה יש עד 3 ניסיונות. התשובה לא נחשפת – כך לומדים לחשוב.</p>
+    <p class="note">בכל שאלה יש עד 3 ניסיונות. התשובה לא נחשפת מיד – כך לומדים לחשוב. אחרי 3 ניסיונות מופיע לפעמים הסבר קצר: מה היה החוק.</p>
     <p class="note">מידע רשמי על המבחן (קישור לאתר משרד החינוך): <a href="${OFFICIAL_DESC}" target="_blank" rel="noopener">תיאור המבחן (PDF)</a></p>`)
   const grid = app.querySelector('#mods')!
   GTYPES.forEach((t) => {
@@ -122,6 +124,7 @@ function renderHome(): void {
   app.querySelector('#btnMixed')!.addEventListener('click', () => startPractice('mixed'))
   app.querySelector('#btnExam')!.addEventListener('click', startExam)
   app.querySelector('#btnPlan')!.addEventListener('click', () => go('plan'))
+  app.querySelector('#btnPaper')!.addEventListener('click', () => go('paper'))
   app.querySelector('#lnkLanding')!.addEventListener('click', (e) => { e.preventDefault(); go('landing') })
   app.querySelector('#btnParent')!.addEventListener('click', () => go(data.pin ? 'pin' : 'parent'))
 }
@@ -170,7 +173,11 @@ function answer(i: number): void {
   }
   msg.className = 'msg no'
   if (attempts < 3) { msg.textContent = attempts === 1 ? 'כמעט... אפשר לנסות שוב 💛' : 'עוד ניסיון אחד. חושבים בשקט ובודקים שוב 💛'; setTimeout(render, 1000); return }
-  msg.textContent = HELP_MSG + ' 💛'; helpList.push(it.plain); log(it, 'help'); setTimeout(next, 2600)
+  helpList.push(it.plain); log(it, 'help')
+  const why = whyHtml(it)
+  if (!why) { msg.textContent = HELP_MSG + ' 💛'; setTimeout(next, 2600); return }
+  msg.innerHTML = `${esc(HELP_MSG)} 💛${why}<button type="button" class="primary" id="gotIt">הבנתי, ממשיכים ▶</button>`
+  msg.querySelector('#gotIt')!.addEventListener('click', next)
 }
 function next(): void {
   qi++; attempts = 0; answers = []; itemStart = Date.now()
@@ -187,10 +194,11 @@ function renderSummary(): void {
   app.querySelector('#home')!.addEventListener('click', () => go('home'))
 }
 
-// ---------- mock test ----------
+// ---------- mock test (v8: paper-test navigation, full sitting, review) ----------
 const EXAM_ORDER: GType[] = ['analogy', 'sentence', 'word', 'numshape', 'figural']
 const EXAM_N = 10
 const EXAM_CHAPTER_MS = 14 * 60 * 1000
+const REMIND_MS = 2 * 60 * 1000
 const EXAM_INSTR: Record<GType, string> = {
   analogy: 'למעלה יש שתי מילים שיש ביניהן קשר. מה הקשר? מחפשים בתשובות זוג מילים עם אותו קשר בדיוק, ובאותו סדר.',
   sentence: 'במשפט חסרות מילים, ובמקומן יש קו. בוחרים את התשובה שמשלימה את המשפט כך שיהיה הכי הגיוני.',
@@ -198,70 +206,219 @@ const EXAM_INSTR: Record<GType, string> = {
   numshape: 'בתוך הצורה יש מספרים, והם מסודרים לפי חוק של חשבון. מוצאים את החוק ובודקים איזה מספר מתאים במקום סימן השאלה.',
   figural: 'הצורות משתנות לפי חוק. מוצאים את החוק ובוחרים את הצורה שחסרה.',
 }
-type Ch = { type: GType; items: GItem[]; ans: (number | null)[]; start: number; ms: number[] }
+const NAV_TIP = 'כמו במבחן על נייר: אפשר לדלג על שאלה, לסמן אותה ב־🚩 ולחזור אליה, ולשנות תשובה. בכל שאלה בוחרים תשובה אחת.'
+type Ch = { type: GType; items: GItem[]; ans: (number | null)[]; flag: boolean[]; start: number; ms: number[] }
+type ExamMode = 'full' | 'breaks' | 'single'
 let exam: Ch[] = [], ec = 0, eq = 0, qStart = 0
-let ephase: 'intro' | 'ch' | 'q' | 'res' = 'intro'
+let examMode: ExamMode = 'breaks', examStart = 0, askEnd = false
+let ephase: 'intro' | 'pick' | 'ch' | 'q' | 'res' = 'intro'
 let timerId: number | undefined
 function stopTimer(): void { if (timerId) clearInterval(timerId); timerId = undefined }
-function startExam(): void {
+function startExam(): void { ephase = 'intro'; go('exam') }
+function buildExam(mode: ExamMode, types: GType[]): void {
   const seen: Record<string, number> = {}
   for (const r of data.log) seen[r.itemId] = (seen[r.itemId] ?? 0) + 1
-  exam = EXAM_ORDER.map((t) => { const it = pickExamChapter(t, EXAM_N, seen, data.log); return { type: t, items: it, ans: it.map(() => null), start: 0, ms: it.map(() => 0) } })
-  ec = 0; eq = 0; ephase = 'intro'; go('exam')
+  exam = types.map((t) => { const it = pickExamChapter(t, EXAM_N, seen, data.log); return { type: t, items: it, ans: it.map(() => null), flag: it.map(() => false), start: 0, ms: it.map(() => 0) } })
+  examMode = mode; examStart = 0; ec = 0; eq = 0; askEnd = false; ephase = 'ch'; render(); window.scrollTo(0, 0)
 }
 const left = () => Math.max(0, EXAM_CHAPTER_MS - (Date.now() - exam[ec].start))
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
+const empties = (ch: Ch) => ch.ans.filter((a) => a === null).length
+function remindHtml(): string {
+  const ch = exam[ec], n = empties(ch)
+  return left() <= REMIND_MS && n > 0 ? `⏰ נשארו פחות מ־2 דקות, ויש ${n === 1 ? 'שאלה אחת' : `${n} שאלות`} בלי תשובה. מותר לנחש! עדיף לסמן תשובה מאשר להשאיר ריק.` : ''
+}
 function tick(): void {
   stopTimer()
   timerId = window.setInterval(() => {
     const el = document.querySelector('#gtimer'); if (el) el.textContent = `⏱ ${fmt(left())} לחלק הזה`
-    if (left() === 0) { stopTimer(); alert('הזמן של החלק הזה נגמר. עוברים לחלק הבא.'); nextCh() }
+    const rm = document.querySelector<HTMLElement>('#gremind'); if (rm) { const t = remindHtml(); rm.textContent = t; rm.hidden = !t }
+    if (left() === 0) { stopTimer(); leaveQ(); alert('הזמן של החלק הזה נגמר. עוברים הלאה.'); nextCh() }
   }, 1000)
 }
+function leaveQ(): void { if (ephase === 'q' && exam[ec]) { exam[ec].ms[eq] += Date.now() - qStart; qStart = Date.now() } }
+function gotoQ(i: number): void { leaveQ(); eq = Math.max(0, Math.min(exam[ec].items.length - 1, i)); askEnd = false; render(); window.scrollTo(0, 0) }
 function nextCh(): void {
-  stopTimer(); ec++; eq = 0
-  if (ec >= exam.length) finishExam(); else { ephase = 'ch'; render() }
+  stopTimer(); ec++; eq = 0; askEnd = false
+  if (ec >= exam.length) finishExam(); else { ephase = 'ch'; render(); window.scrollTo(0, 0) }
 }
 function finishExam(): void {
   stopTimer(); ec = exam.length - 1
   let ok = 0, total = 0
+  const at = Date.now(), items: MockItem[] = []
   exam.forEach((ch) => ch.items.forEach((it, i) => {
     const a = ch.ans[i]; total++; if (a === it.correct) ok++
-    data.log.push({ at: Date.now(), date: todayKey(), area: 'gifted', type: 'g:' + it.type, itemId: it.id, answers: a == null ? [] : ['אבגד'[a]], attempts: a == null ? 0 : 1, ms: ch.ms[i], outcome: a === it.correct ? 'first' : 'help', plain: it.plain })
+    items.push(ch.flag[i] ? { id: it.id, a, f: 1 } : { id: it.id, a })
+    data.log.push({ at, date: todayKey(), area: 'gifted', type: 'g:' + it.type, itemId: it.id, answers: a == null ? [] : ['אבגד'[a]], attempts: a == null ? 0 : 1, ms: ch.ms[i], outcome: a === it.correct ? 'first' : 'help', plain: it.plain })
   }))
-  data.mocks.push({ at: Date.now(), ok, total }); save(data)
-  ephase = 'res'; render()
+  data.mocks.push({ at, ok, total, mode: examMode, items }); save(data)
+  ephase = 'res'; render(); window.scrollTo(0, 0)
 }
 function renderExam(): void {
   if (ephase === 'intro') {
-    shell(`<h2>מבחן דמה 📝</h2><div class="panel calm">🌱 ${CALM}</div><div class="panel exam-instr"><p>5 חלקים, 10 שאלות בכל חלק. בכל שאלה בוחרים תשובה אחת מתוך 4. אם לא בטוחים – מנחשים. בכל חלק יש שעון.</p><p class="note">במבחן הדמה יש תשובה אחת לכל שאלה, בלי ניסיונות נוספים. 14 דקות לכל חלק (החלוקה שלנו).</p></div>
-    <button class="primary" id="go">מתחילים</button><button class="ghost" id="back">חזרה</button>`)
-    app.querySelector('#go')!.addEventListener('click', () => { ephase = 'ch'; render() })
+    shell(`<h2>מבחן דמה 📝</h2><div class="panel calm">🌱 ${CALM}</div>
+    <div class="panel exam-instr"><p>${NAV_TIP}</p><p class="note">אין 3 ניסיונות במבחן הדמה. התוצאות מוצגות רק בסוף, ואחר כך אפשר ללמוד מהטעויות. 14 דקות לכל חלק (החלוקה שלנו).</p></div>
+    <button class="primary" id="mFull">🏁 ישיבה מלאה: 5 חלקים ברצף (כ־70 דקות)</button>
+    <p class="note">כמו במבחן האמיתי, בלי הפסקות. מומלץ אחר הצהריים, בחדר שקט, עם שתייה ועם דף טיוטה ועיפרון ליד.</p>
+    <button class="primary alt" id="mBreaks">📝 5 חלקים, עם הפסקה קצרה בין החלקים</button>
+    <button class="ghost wide" id="mSingle">⏱️ רק חלק אחד (14 דקות)</button>
+    <button class="ghost" id="back">→ חזרה</button>`)
+    app.querySelector('#mFull')!.addEventListener('click', () => buildExam('full', EXAM_ORDER))
+    app.querySelector('#mBreaks')!.addEventListener('click', () => buildExam('breaks', EXAM_ORDER))
+    app.querySelector('#mSingle')!.addEventListener('click', () => { ephase = 'pick'; render() })
     app.querySelector('#back')!.addEventListener('click', () => go('home')); return
+  }
+  if (ephase === 'pick') {
+    shell(`<h2>איזה חלק? ⏱️</h2><div class="mod-grid" id="mods"></div><button class="ghost" id="back">→ חזרה</button>`)
+    const grid = app.querySelector('#mods')!
+    EXAM_ORDER.forEach((t) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mod-card'
+      b.innerHTML = `<div class="mod-emoji">${GTYPE_META[t].emoji}</div><div class="mod-title">${GTYPE_META[t].title}</div>`
+      b.addEventListener('click', () => buildExam('single', [t])); grid.appendChild(b)
+    })
+    app.querySelector('#back')!.addEventListener('click', () => { ephase = 'intro'; render() }); return
   }
   if (ephase === 'ch') {
     const t = exam[ec].type
-    shell(`<h2>חלק ${ec + 1}: ${GTYPE_META[t].title}</h2><div class="panel exam-instr"><strong>הוראות</strong><p>${EXAM_INSTR[t]}</p><p class="note">${EXAM_N} שאלות · 14 דקות</p></div><button class="primary" id="go">מתחילים את החלק</button>`)
-    app.querySelector('#go')!.addEventListener('click', () => { exam[ec].start = Date.now(); qStart = Date.now(); ephase = 'q'; tick(); render() }); return
+    const between = ec === 0 ? '' : examMode === 'full' ? `<div class="panel calm">🏁 ממשיכים ישר לחלק הבא, כמו במבחן האמיתי. כל הכבוד על ההתמדה!</div>` : examMode === 'breaks' ? `<div class="panel calm">☕ אפשר לנוח דקה, לשתות מים ולהתמתח. כשמוכנים, ממשיכים.</div>` : ''
+    const total = examMode === 'full' && examStart ? `<p class="note">עברו ${Math.round((Date.now() - examStart) / 60000)} דקות מתחילת המבחן.</p>` : ''
+    shell(`${between}<h2>חלק ${ec + 1}${exam.length > 1 ? ` מתוך ${exam.length}` : ''}: ${GTYPE_META[t].title}</h2><div class="panel exam-instr"><strong>הוראות</strong><p>${EXAM_INSTR[t]}</p><p class="note">${EXAM_N} שאלות · 14 דקות · ${NAV_TIP}</p></div>${total}<button class="primary" id="go">מתחילים את החלק</button>`)
+    app.querySelector('#go')!.addEventListener('click', () => { if (!examStart) examStart = Date.now(); exam[ec].start = Date.now(); qStart = Date.now(); eq = 0; ephase = 'q'; tick(); render() }); return
   }
   if (ephase === 'q') {
-    const ch = exam[ec]
-    shell(`<div class="g-timer" id="gtimer">⏱ ${fmt(left())} לחלק הזה</div><p class="note">חלק ${ec + 1} מתוך 5 · שאלה ${eq + 1} מתוך ${ch.items.length}</p><div id="qhost">${itemHtml(ch.items[eq])}</div>`)
+    const ch = exam[ec], last = eq === ch.items.length - 1, n = empties(ch)
+    const map = ch.items.map((_, i) => `<button type="button" class="qm ${ch.ans[i] !== null ? 'done' : 'empty'}${ch.flag[i] ? ' flag' : ''}${i === eq ? ' cur' : ''}" data-q="${i}" aria-label="שאלה ${i + 1}">${i + 1}${ch.flag[i] ? '<i>🚩</i>' : ''}</button>`).join('')
+    const r = remindHtml()
+    shell(`<div class="g-timer" id="gtimer">⏱ ${fmt(left())} לחלק הזה</div><div class="g-remind" id="gremind" ${r ? '' : 'hidden'}>${r}</div>
+    <p class="note">חלק ${ec + 1} מתוך ${exam.length} · שאלה ${eq + 1} מתוך ${ch.items.length}</p>
+    <div class="qmap" id="qmap">${map}</div><p class="qm-legend"><span class="qm done">✓</span> ענית <span class="qm empty">&nbsp;</span> עוד בלי תשובה <span class="qm flag">🚩</span> לחזור</p>
+    <div id="qhost">${itemHtml(ch.items[eq])}</div>
+    <div class="exnav"><button type="button" class="ghost" id="qPrev" ${eq === 0 ? 'disabled' : ''}>→ הקודמת</button><button type="button" class="ghost flagbtn${ch.flag[eq] ? ' on' : ''}" id="qFlag">🚩 ${ch.flag[eq] ? 'מסומנת' : 'לחזור אליה'}</button><button type="button" class="ghost" id="qNext">${last ? 'לסיום החלק' : 'הבאה / דילוג ←'}</button></div>
+    ${askEnd ? `<div class="panel tip" id="endAsk"><b>יש עוד ${n === 1 ? 'שאלה אחת' : `${n} שאלות`} בלי תשובה.</b><p>מותר לנחש! שאלה ריקה בטוח לא נכונה, וניחוש אולי כן.</p><button class="primary" id="goEmpty">חוזרים לשאלות שבלי תשובה</button><button class="ghost wide" id="endNow">מסיימים את החלק</button></div>` : `<button class="ghost wide" id="qEnd">✔ סיום החלק</button>`}`)
     bindFeedback()
-    app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => b.addEventListener('click', () => {
-      ch.ans[eq] = Number(b.dataset.i); ch.ms[eq] = Date.now() - qStart; qStart = Date.now(); eq++
-      if (eq >= ch.items.length) nextCh(); else render()
-    }))
+    const a = ch.ans[eq]
+    app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => {
+      if (a !== null && Number(b.dataset.i) === a) b.classList.add('sel')
+      b.addEventListener('click', () => {
+        const was = ch.ans[eq]; ch.ans[eq] = Number(b.dataset.i)
+        app.querySelectorAll('.g-opt').forEach((x) => x.classList.remove('sel')); b.classList.add('sel')
+        if (was === null && !last) setTimeout(() => gotoQ(eq + 1), 350); else gotoQ(eq)
+      })
+    })
+    app.querySelectorAll<HTMLButtonElement>('.qm[data-q]').forEach((b) => b.addEventListener('click', () => gotoQ(Number(b.dataset.q))))
+    app.querySelector('#qPrev')!.addEventListener('click', () => gotoQ(eq - 1))
+    app.querySelector('#qFlag')!.addEventListener('click', () => { ch.flag[eq] = !ch.flag[eq]; gotoQ(eq) })
+    const end = () => { if (empties(ch)) { askEnd = true; render() } else { leaveQ(); nextCh() } }
+    app.querySelector('#qNext')!.addEventListener('click', () => (last ? end() : gotoQ(eq + 1)))
+    app.querySelector('#qEnd')?.addEventListener('click', end)
+    app.querySelector('#goEmpty')?.addEventListener('click', () => gotoQ(ch.ans.findIndex((x) => x === null)))
+    app.querySelector('#endNow')?.addEventListener('click', () => { leaveQ(); nextCh() })
     return
   }
   let ok = 0, tot = 0
-  const rows = exam.map((ch, ci) => { const g = ch.items.filter((it, i) => ch.ans[i] === it.correct).length; ok += g; tot += ch.items.length; return `<tr><td>${ci + 1}. ${GTYPE_META[ch.type].title}</td><td>${g}/${ch.items.length}</td><td>${secs(ch.ms.reduce((a, b) => a + b, 0))}</td></tr>` }).join('')
-  shell(`<h2>תוצאות מבחן הדמה</h2><div class="stats"><div class="chip"><b>${ok}/${tot}</b><small>נכון</small></div></div>
-  <table class="xlog-t"><tr><th>חלק</th><th>נכון</th><th>זמן</th></tr>${rows}</table>
-  <p class="note">התשובות הנכונות לא מוצגות. את השאלות שהיו קשות כדאי לתרגל שוב, ולבקש ממבוגר להסביר. הפירוט המלא נמצא במסך ההורים.</p>
-  <button class="primary" id="home">לדף הבית</button>`)
+  const rows = exam.map((ch, ci) => { const g = ch.items.filter((it, i) => ch.ans[i] === it.correct).length; ok += g; tot += ch.items.length; return `<tr><td>${ci + 1}. ${GTYPE_META[ch.type].title}</td><td>${g}/${ch.items.length}</td><td>${empties(ch)}</td><td>${secs(ch.ms.reduce((a, b) => a + b, 0))}</td></tr>` }).join('')
+  const m = data.mocks[data.mocks.length - 1], toReview = m ? reviewList(m).length : 0
+  shell(`<h2>תוצאות מבחן הדמה</h2><div class="panel calm">🌱 כל הכבוד שסיימת! ${CALM}</div><div class="stats"><div class="chip"><b>${ok}/${tot}</b><small>נכון</small></div></div>
+  <table class="xlog-t"><tr><th>חלק</th><th>נכון</th><th>בלי תשובה</th><th>זמן</th></tr>${rows}</table>
+  ${toReview ? `<button class="primary" id="rev">🔎 לומדים מהטעויות (${toReview} שאלות)</button><p class="note">כדאי לעבור על השאלות האלה יחד עם אמא או אבא, אפשר גם מחר. אפשר לחזור לזה בכל זמן ממסך ההורים.</p>` : '<p class="lead">כל התשובות נכונות! ⭐</p>'}
+  <button class="ghost wide" id="home">לדף הבית</button>`)
+  app.querySelector('#rev')?.addEventListener('click', () => startReview(m!))
   app.querySelector('#home')!.addEventListener('click', () => go('home'))
 }
+
+// ---------- learn from mistakes (after a mock test) ----------
+type RevRow = { it: GItem; a: number | null; f?: boolean }
+let review: RevRow[] = [], ri = 0
+/** wrong + skipped questions of one mock; old mocks (before v8) are rebuilt from the log rows saved with them */
+function reviewList(m: Data['mocks'][number]): RevRow[] {
+  let rows: { id: string; a: number | null; f?: number }[] = m.items ?? []
+  if (!m.items) rows = data.log.filter((r) => Math.abs(r.at - m.at) < 3000 && r.attempts <= 1).map((r) => ({ id: r.itemId, a: r.answers.length ? L.indexOf(r.answers[0]) : null }))
+  const out: RevRow[] = []
+  for (const x of rows) { const it = bankItem(x.id); if (it && x.a !== it.correct) out.push({ it, a: x.a, f: !!x.f }) }
+  return out
+}
+function startReview(m: Data['mocks'][number]): void { review = reviewList(m); ri = 0; go('review') }
+function fillSentence(it: GItem): string {
+  const parts = strip(it.options[it.correct]).split('/').map((s) => s.trim())
+  let k = 0
+  return strip(it.stem).replace(/_{2,}/g, () => `<b class="fill">${esc(parts[k++] ?? '___')}</b>`)
+}
+/** short "what was the rule" for a question, only from data we have (never invented) */
+function whyHtml(it: GItem): string {
+  if (it.why) return `<div class="why"><b>💡 מה היה החוק?</b><p>${it.why}</p></div>`
+  if (it.type === 'sentence') return `<div class="why"><b>📖 המשפט השלם:</b><p>${fillSentence(it)}</p><p class="note">קוראים בקול את המשפט השלם ובודקים שהוא הגיוני מההתחלה ועד הסוף.</p></div>`
+  return ''
+}
+function renderReview(): void {
+  if (!review.length) { shell(`<h2>לומדים מהטעויות 🔎</h2><p class="lead">אין כאן שאלות לחזור עליהן. כל הכבוד! ⭐</p><button class="ghost" id="back">→ חזרה</button>`); app.querySelector('#back')!.addEventListener('click', () => go('home')); return }
+  const { it, a, f } = review[ri]
+  const why = whyHtml(it)
+  shell(`<h2>לומדים מהטעויות 🔎</h2><p class="note">שאלה ${ri + 1} מתוך ${review.length} · ${a === null ? 'על השאלה הזו דילגת (אין תשובה)' : `סימנת ${L[a]}`}${f ? ' · 🚩 סימנת לחזור' : ''}</p>
+  <div id="qhost" class="review">${itemHtml(it)}</div>
+  <div class="panel rev-ans">✅ התשובה הנכונה: <b>${L[it.correct]}</b>${it.type === 'figural' ? '' : ` (${esc(strip(it.options[it.correct]))})`}</div>
+  ${why}
+  ${why && it.why ? '' : `<div class="panel tip"><b>🤝 בואו נמצא את החוק יחד עם אמא או אבא</b><p>${it.how ? esc(it.how) + ' ' : ''}בודקים מה דומה בכל הדוגמאות, ומוודאים שהתשובה הנכונה מתאימה לחוק, ושהתשובות האחרות לא.</p></div>`}
+  <div class="exnav"><button class="ghost" id="rPrev" ${ri === 0 ? 'disabled' : ''}>→ הקודמת</button><button class="ghost" id="rNext">${ri === review.length - 1 ? 'סיום' : 'הבאה ←'}</button></div>
+  <button class="ghost wide" id="back">יציאה</button>`)
+  app.querySelectorAll<HTMLButtonElement>('#qhost .g-opt').forEach((b) => { const i = Number(b.dataset.i); b.disabled = true; if (i === it.correct) b.classList.add('right'); else if (i === a) b.classList.add('wrong') })
+  app.querySelector('#fbBtn')?.remove(); app.querySelector('#qhost .fb-note')?.remove()
+  app.querySelector('#rPrev')!.addEventListener('click', () => { ri--; render(); window.scrollTo(0, 0) })
+  app.querySelector('#rNext')!.addEventListener('click', () => { if (ri === review.length - 1) go('home'); else { ri++; render(); window.scrollTo(0, 0) } })
+  app.querySelector('#back')!.addEventListener('click', () => go('home'))
+}
+
+// ---------- paper practice ----------
+let sheetHtml = ''
+const PAPER_TIPS = ['✖️ במבחן האמיתי מסמנים <b>X</b> במשבצת שליד התשובה שבחרת.', '✏️ רוצים לשנות תשובה? מוחקים היטב עם המחק ומסמנים את החדשה. רק תשובה אחת בכל שאלה.', '🧮 מותר לכתוב חישובים ולצייר על הדף של המבחן, ליד השאלה.', '⏭️ שאלה קשה? מסמנים אותה בעיגול קטן, ממשיכים, וחוזרים אליה בסוף החלק.', '🎯 בדקה האחרונה: אם נשארו שאלות ריקות, מנחשים. מותר לנחש!', '⏱️ שימו שעון לכל חלק, ותרגלו לשבת ברצף, כמו במבחן.']
+function makeSheet(types: GType[], per: number, key: boolean): string {
+  const seen: Record<string, number> = {}
+  for (const r of data.log) seen[r.itemId] = (seen[r.itemId] ?? 0) + 1
+  const keyRows: string[] = []
+  let n = 0
+  const parts = types.map((t, pi) => {
+    const all = pickExamChapter(t, EXAM_N, seen, data.log)
+    const picked = per >= all.length ? all : [0, 2, 4, 6, 9].slice(0, per).map((i) => all[i]).filter(Boolean)
+    picked.forEach((it) => { seen[it.id] = (seen[it.id] ?? 0) + 1 })
+    const qs = picked.map((it) => {
+      n++; keyRows.push(`<tr><td>${pi + 1}</td><td>${n}</td><td><b>${L[it.correct]}</b></td></tr>`)
+      return `<div class="pq"><div class="pq-h"><b>${n}.</b> ${it.prompt ?? GTYPE_META[it.type].promptHe}</div><div class="g-stem">${it.stem}</div>
+      <div class="pq-opts">${it.options.map((o, i) => `<div class="pq-opt"><span class="pq-box"></span><b>${L[i]}.</b> <span class="g-optbody">${o}</span></div>`).join('')}</div></div>`
+    }).join('')
+    return `<section class="psec"><h3>חלק ${pi + 1}: ${GTYPE_META[t].title}</h3><p class="note">${EXAM_INSTR[t]} · כ־${Math.round((14 * picked.length) / EXAM_N)} דקות</p>${qs}</section>`
+  }).join('')
+  const d = new Date().toLocaleDateString('he-IL')
+  return `<div class="sheet" dir="rtl"><div class="ps-head"><h2>🧠 דף תרגול על נייר · חושבים בכיף</h2><p>שם: ____________ &nbsp; תאריך: ${d}</p><p class="note">מסמנים X במשבצת שליד התשובה. מותר לכתוב חישובים על הדף. מותר לנחש. ${DISCLAIMER}</p></div>${parts}
+  ${key ? `<section class="pkey"><h2>תשובון (להורים)</h2><table class="xlog-t"><tr><th>חלק</th><th>שאלה</th><th>תשובה</th></tr>${keyRows.join('')}</table></section>` : ''}</div>`
+}
+function renderPaper(): void {
+  shell(`<div class="no-print"><h2>תרגול על נייר 🖨️</h2>
+  <div class="panel"><b>המבחן האמיתי הוא חוברת ועיפרון. כדאי להתאמן גם כך:</b><ul class="land-ul">${PAPER_TIPS.map((t) => `<li>${t}</li>`).join('')}</ul></div>
+  <div class="panel"><b>מבחן ההדגמה הרשמי של משרד החינוך (PDF)</b><a class="primary wa-link" href="${OFFICIAL_EX}" target="_blank" rel="noopener">📄 מבחן ההדגמה</a><a class="ghost wide wa-link" href="${OFFICIAL_ANS}" target="_blank" rel="noopener">✅ התשובות למבחן ההדגמה</a><p class="note">מדפיסים, עושים עם שעון, ובודקים יחד אחר כך.</p></div>
+  <div class="panel"><b>דף תרגול מהשאלות של האתר</b><p class="note">כל לחיצה יוצרת דף חדש, עם שאלות שעוד לא נראו הרבה. התשובון מודפס בעמוד נפרד, בסוף.</p>
+    <div class="pp-types">${EXAM_ORDER.map((t) => `<label><input type="checkbox" class="ptype" value="${t}" checked/> ${GTYPE_META[t].emoji} ${GTYPE_META[t].title}</label>`).join('')}</div>
+    <label class="land-rem"><input type="radio" name="pper" value="5" checked/> 5 שאלות בכל חלק (כ־35 דקות)</label><label class="land-rem"><input type="radio" name="pper" value="10"/> 10 שאלות בכל חלק, כמו מבחן מלא (כ־70 דקות)</label>
+    <label class="land-rem"><input type="checkbox" id="pkey" checked/> להוסיף תשובון בעמוד נפרד</label>
+    <button class="primary" id="mk">🖨️ יצירת דף והדפסה</button>${sheetHtml ? '<button class="ghost wide" id="reprint">הדפסה שוב של הדף הזה</button>' : ''}</div>
+  <button class="ghost" id="back">→ חזרה</button></div><div id="sheet">${sheetHtml}</div>`)
+  app.querySelector('#mk')!.addEventListener('click', () => {
+    const types = [...app.querySelectorAll<HTMLInputElement>('.ptype:checked')].map((x) => x.value as GType)
+    if (!types.length) { alert('בחרו לפחות חלק אחד'); return }
+    const per = Number(app.querySelector<HTMLInputElement>('input[name=pper]:checked')!.value)
+    sheetHtml = makeSheet(types, per, app.querySelector<HTMLInputElement>('#pkey')!.checked)
+    renderPaper(); setTimeout(() => window.print(), 300)
+  })
+  app.querySelector('#reprint')?.addEventListener('click', () => window.print())
+  app.querySelector('#back')!.addEventListener('click', () => go('home'))
+  app.querySelector('.foot')?.classList.add('no-print'); app.querySelector('.top')?.classList.add('no-print')
+}
+
+// ---------- test-day & pacing (parents) ----------
+const PACE_HTML = `<div class="panel" id="pace"><b>📅 קצב, שבוע לפני ובוקר המבחן</b><ul class="land-ul">
+  <li>🌱 <b>לא להגזים:</b> בערך 20 דקות ביום מספיקות. אם יש עייפות או תסכול, עדיף פחות, או יום חופש. שחמט, חידות וקריאה גם הם תרגול.</li>
+  <li>🗓️ <b>שבוע לפני:</b> מבחן דמה אחרון עד 4–5 ימים לפני. ביומיים האחרונים בלי מבחני דמה, רק כמה שאלות קלות להנאה.</li>
+  <li>😴 <b>הלילה שלפני:</b> ללכת לישון מוקדם. לא ללמוד דברים חדשים.</li>
+  <li>🥣 <b>בבוקר:</b> ארוחת בוקר טובה, בקבוק מים, עפרונות מחודדים ומחק. להגיע קצת מוקדם, בלי לחץ.</li>
+  <li>💬 <b>מה להגיד לילד:</b> "המבחן קשה בכוונה, ואף אחד לא יודע הכול. מותר לנחש, ומה שחשוב זה לנסות."</li></ul></div>`
 
 // ---------- plan ----------
 function planStart(): Date {
@@ -291,7 +448,6 @@ function renderPlan(): void {
 }
 
 // ---------- parent ----------
-const L = 'אבגד'
 function optText(it: GItem | undefined, letter: string): string {
   if (!it) return letter
   const i = L.indexOf(letter); if (i < 0) return letter
@@ -383,11 +539,13 @@ function renderPin(): void {
 }
 function renderParent(): void {
   const c = conclusions(data.log, label)
-  const mocks = data.mocks.slice(-5).map((m) => `<li>${new Date(m.at).toLocaleDateString('he-IL')}: ${m.ok}/${m.total}</li>`).join('')
+  const recent = data.mocks.map((m, i) => ({ m, i })).slice(-5).reverse()
+  const mocks = recent.map(({ m, i }) => { const n = reviewList(m).length; return `<li>${new Date(m.at).toLocaleDateString('he-IL')}: ${m.ok}/${m.total}${m.mode === 'full' ? ' · ישיבה מלאה' : m.mode === 'single' ? ' · חלק אחד' : ''}${n ? ` <button type="button" class="ghost mini rev-btn" data-m="${i}">🔎 לומדים מהטעויות (${n})</button>` : ''}</li>` }).join('')
   shell(`<h2>מסך הורים 👪</h2>
     <div class="panel" id="bline"><b>השורה התחתונה:</b> ${c.bottom}</div>
     ${c.points.length ? `<div class="panel" id="concl"><b>מסקנות:</b><ul>${c.points.map((p) => `<li>${p}</li>`).join('')}</ul></div>` : ''}
-    ${mocks ? `<div class="panel"><b>מבחני דמה אחרונים:</b><ul>${mocks}</ul></div>` : ''}
+    ${mocks ? `<div class="panel" id="mocks"><b>מבחני דמה אחרונים:</b><ul class="mock-ul">${mocks}</ul><p class="note">בלומדים מהטעויות רואים את השאלות שהיו שגויות או ריקות, עם התשובה הנכונה. מומלץ לעבור עליהן יחד.</p></div>` : ''}
+    ${PACE_HTML}
     <div class="panel"><b>טיפים למחר:</b><ul>${GTYPES.map((t) => `<li><b>${GTYPE_META[t].title}:</b> ${GIFTED_TIPS[t]}</li>`).join('')}</ul></div>
     <h3>מה קל ומה קשה (14 ימים)</h3><div class="panel" id="kinds">${kindSummary(data.log.filter((r) => r.at >= Date.now() - 14 * 86400000))}</div>
     <h3>יומן לפי ימים</h3><div id="xlog">${renderDays(data.log)}</div>
@@ -396,6 +554,7 @@ function renderParent(): void {
     <div class="panel"><b>יש לכם רעיון או מצאתם טעות?</b><a class="primary wa-link" id="waIdeas" href="${WA}" target="_blank" rel="noopener">💡 רעיונות ושיפורים — לקבוצת הוואטסאפ</a><p class="note">${WA_NOTE}</p></div>
     <button class="danger" id="wipe">מחיקת כל הנתונים מהמכשיר</button>
     <button class="ghost" id="back">→ חזרה</button>`)
+  app.querySelectorAll<HTMLButtonElement>('.rev-btn').forEach((b) => b.addEventListener('click', () => startReview(data.mocks[Number(b.dataset.m)])))
   app.querySelector('#setpin')!.addEventListener('click', () => { const v = app.querySelector<HTMLInputElement>('#npin')!.value; if (!/^\d{4,8}$/.test(v)) { alert('קוד של 4 עד 8 ספרות'); return } data.pin = v; save(data); alert('הקוד נשמר'); render() })
   app.querySelector('#rmpin')?.addEventListener('click', () => { data.pin = undefined; save(data); render() })
   app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); data = load(); go('home') } })
