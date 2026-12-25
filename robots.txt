@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bronfmanmarina15620-crypto.github.io/gifted-prep/sitemap.xml
