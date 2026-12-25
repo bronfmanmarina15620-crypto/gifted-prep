@@ -48,7 +48,7 @@ const FAQ: { q: string; a: string }[] = [
 ]
 export function faqHtml(officialDesc: string, officialEx: string): string {
   return `<h2>שאלות ותשובות להורים: שלב ב׳ 🦉</h2>
-  <p class="lead">ריכזנו את השאלות שהורים שואלים הכי הרבה לקראת שלב ב׳. כל התשובות מבוססות על המידע הרשמי של משרד החינוך. המועדים עלולים להשתנות, ולכן תמיד כדאי לבדוק גם ב<a href="${PARENTS_PORTAL}" target="_blank" rel="noopener">פורטל ההורים</a>.</p>
+  <p class="lead">ריכזנו את השאלות שהורים שואלים הכי הרבה לקראת שלב ב׳ של מבחן המחוננים 2027 (תשפ״ז). כל התשובות מבוססות על המידע הרשמי של משרד החינוך. המועדים עלולים להשתנות, ולכן תמיד כדאי לבדוק גם ב<a href="${PARENTS_PORTAL}" target="_blank" rel="noopener">פורטל ההורים</a>.</p>
   <div class="faq-list">${FAQ.map((f, i) => `<details class="faq"><summary><span class="faq-n">${i + 1}</span><span class="faq-q">${f.q}</span></summary><div class="faq-a">${f.a}</div></details>`).join('')}</div>
   <div class="panel faq-src"><b>מקורות רשמיים (קישורים לאתר משרד החינוך):</b>
     <ul class="faq-ul"><li><a href="${PARENTS_PORTAL}" target="_blank" rel="noopener">פורטל ההורים: מבחנים לתלמידי ג׳–ה׳</a></li>

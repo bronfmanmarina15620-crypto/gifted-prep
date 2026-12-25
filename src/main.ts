@@ -99,6 +99,7 @@ function renderLanding(): void {
     <div class="land">
     <h1 class="land-h">תרגול חינמי לשלב ב׳ 🧠</h1>
     <p class="lead">אתר קטן וחמים לתרגול לשלב ב׳ של מבחן המחוננים בכיתה ג׳. בלי לחץ, בקצב של הילדים.</p>
+    <p class="note land-year">מעודכן למבחן מחוננים שלב ב׳ 2027 (תשפ״ז)</p>
     <div class="panel calm"><b>🎯 המטרה</b><p>להכיר את המבחן ולהגיע אליו רגועים. זה לא "שינון" ולא אימון בכוח.</p><p>🌱 ${CALM}</p></div>
     <div class="panel"><b>חמישה סוגי שאלות</b><ul class="land-ul">${types}</ul></div>
     <div class="panel"><b>מה יש באתר?</b><ul class="land-ul">
