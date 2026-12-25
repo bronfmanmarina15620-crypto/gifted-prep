@@ -12,7 +12,13 @@ let data: Data = load()
 try { if (migrateFixed(data, bankItem)) save(data) } catch { /* never block the app */ }
 type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about' | 'faq' | 'groups'
 const SEEN_KEY = 'gifted-prep-skip-landing'
-let screen: Screen = localStorage.getItem(SEEN_KEY) ? 'home' : 'landing'
+let faqFrom: Screen = 'home'
+let groupsFrom: Screen = 'home'
+const hashScreen = (): 'faq' | 'groups' | null => { const h = location.hash.replace(/^#/, '').toLowerCase(); return h === 'faq' || h === 'groups' ? h : null }
+const initialHash = hashScreen()
+let screen: Screen = initialHash ?? (localStorage.getItem(SEEN_KEY) ? 'home' : 'landing')
+if (initialHash === 'faq') faqFrom = 'home'
+if (initialHash === 'groups') groupsFrom = 'home'
 const HELP_MSG = 'כדאי לבקש מאמא, מאבא או מהמורה להסביר את התרגיל הזה'
 const SESSION_N = 12
 const L = 'אבגד'
@@ -69,7 +75,18 @@ function shell(inner: string, right = ''): void {
   <footer class="foot"><p>${DISCLAIMER}</p><p>🔒 ${PRIVACY}</p><p><a href="#" id="lnkAbout">אודות ופרטיות</a></p></footer></div>`
   app.querySelector('#lnkAbout')?.addEventListener('click', (e) => { e.preventDefault(); go('about') })
 }
-function go(s: Screen): void { stopTimer(); screen = s; render(); window.scrollTo(0, 0) }
+function syncHash(s: Screen): void {
+  try {
+    if (s === 'faq' || s === 'groups') { if (location.hash !== '#' + s) history.replaceState(null, '', location.pathname + location.search + '#' + s) }
+    else if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  } catch { /* restricted history: ignore */ }
+}
+function go(s: Screen): void { stopTimer(); screen = s; syncHash(s); render(); window.scrollTo(0, 0) }
+window.addEventListener('hashchange', () => {
+  const h = hashScreen()
+  if (h) { if (h === 'faq') faqFrom = 'home'; else groupsFrom = 'home'; if (screen !== h) go(h) }
+  else if (screen === 'faq' || screen === 'groups') go('home')
+})
 function render(): void {
   ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout, faq: renderFaq, groups: renderGroups } as Record<Screen, () => void>)[screen]()
 }
@@ -86,7 +103,7 @@ function renderLanding(): void {
     <div class="panel"><b>חמישה סוגי שאלות</b><ul class="land-ul">${types}</ul></div>
     <div class="panel"><b>מה יש באתר?</b><ul class="land-ul">
       <li>✏️ תרגול לכל סוג שאלה, וגם תרגול מעורב</li><li>📝 מבחן דמה עם שעון, כמו על נייר: מדלגים, מסמנים 🚩 וחוזרים</li><li>🔎 לומדים מהטעויות אחרי מבחן הדמה</li><li>🖨️ דפי תרגול להדפסה, עם תשובון</li>
-      <li>🗓️ תוכנית תרגול ל-5 חודשים</li><li>👪 מסך הורים: מה הולך טוב, מה קשה, ומה כדאי לתרגל מחר</li><li>🦉 שאלות ותשובות להורים על שלב ב׳</li></ul></div>
+      <li>🗓️ תוכנית תרגול ל-5 חודשים</li><li>👪 מסך הורים: מה הולך טוב, מה קשה, ומה כדאי לתרגל מחר</li><li>🦉 שאלות ותשובות להורים על שלב ב׳</li><li>👪 קבוצות ומשאבים להורים: קהילות, מרכזים וקישורים רשמיים</li></ul></div>
     <div class="panel"><b>איך משתמשים?</b><ul class="land-ul">
       <li>⏱️ בערך 20 דקות ביום, וזה מספיק</li><li>🔁 בכל שאלה יש עד 3 ניסיונות</li>
       <li>🙈 התשובה לא נחשפת מיד, כדי שהילדים יחשבו בעצמם. אחרי 3 ניסיונות מופיע הסבר קצר על החוק (בחלק מהשאלות)</li><li>🤝 לא הצליח? מבקשים מאמא, מאבא או מהמורה להסביר</li></ul></div>
@@ -98,10 +115,15 @@ function renderLanding(): void {
     <p class="note">נבנה באהבה על ידי אמא לילדה בכיתה ג׳ – מרינה 💛</p>
     <label class="land-rem"><input type="checkbox" id="rem"/> לא להציג את הדף הזה שוב</label>
     <button class="primary" id="start">מתחילים ▶</button>
-    <p class="note"><a href="#" id="skip">דילוג לאתר</a></p></div>`)
+    <p class="note"><a href="#" id="skip">דילוג לאתר</a></p>
+    <div class="land-parents"><p class="note land-parents-t">להורים:</p>
+    <button class="ghost wide" id="landFaq">🦉 שאלות ותשובות להורים</button>
+    <button class="ghost wide" id="landGroups">👪 קבוצות ומשאבים להורים</button></div></div>`)
   const enter = () => { if (app.querySelector<HTMLInputElement>('#rem')!.checked) localStorage.setItem(SEEN_KEY, '1'); go('home') }
   app.querySelector('#start')!.addEventListener('click', enter)
   app.querySelector('#skip')!.addEventListener('click', (e) => { e.preventDefault(); enter() })
+  app.querySelector('#landFaq')!.addEventListener('click', () => { faqFrom = 'landing'; go('faq') })
+  app.querySelector('#landGroups')!.addEventListener('click', () => { groupsFrom = 'landing'; go('groups') })
 }
 
 // ---------- home ----------
@@ -570,7 +592,6 @@ function renderParent(): void {
   app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); data = load(); go('home') } })
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
-let faqFrom: Screen = 'home'
 function renderFaq(): void {
   shell(faqHtml(OFFICIAL_DESC, OFFICIAL_EX) + `<button class="ghost" id="back">→ חזרה</button>`)
   app.querySelector('#back')!.addEventListener('click', () => go(faqFrom))
@@ -586,7 +607,6 @@ function renderAbout(): void {
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
 render()
-let groupsFrom: Screen = 'home'
 function renderGroups(): void {
   shell(groupsHtml() + `<button class="ghost" id="back">→ חזרה</button>`)
   app.querySelector('#back')!.addEventListener('click', () => go(groupsFrom))

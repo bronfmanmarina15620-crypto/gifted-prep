@@ -625,3 +625,5 @@ details.ex>summary b::before{content:none}
 .grp-intro { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; }
 .grp-region { margin: 14px 0 4px; font-size: 15px; color: var(--ink); }
 .grp-invite { text-align: center; background: #fff8e8; border-color: #ffe6b0; font-weight: 700; line-height: 1.55; }
+
+.land-parents{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}.land-parents-t{margin:0 0 2px;text-align:center}
