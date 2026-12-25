@@ -5,7 +5,7 @@ import { conclusions, secs } from './insights'
 import { load, save, wipe, todayKey, type Data, type ExerciseLog, type MockItem } from './storage'
 import { migrateFixed } from './fixes'
 import { faqHtml } from './faq'
-import { groupsHtml } from './groups'
+import { groupsHtml, bindGroups } from './groups'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
@@ -611,4 +611,5 @@ render()
 function renderGroups(): void {
   shell(groupsHtml() + `<button class="ghost" id="back">→ חזרה</button>`)
   app.querySelector('#back')!.addEventListener('click', () => go(groupsFrom))
+  bindGroups()
 }

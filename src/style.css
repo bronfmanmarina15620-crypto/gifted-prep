@@ -627,3 +627,17 @@ details.ex>summary b::before{content:none}
 .grp-invite { text-align: center; background: #fff8e8; border-color: #ffe6b0; font-weight: 700; line-height: 1.55; }
 
 .land-parents{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}.land-parents-t{margin:0 0 2px;text-align:center}
+
+/* מאגר קבוצות: חיפוש וסינון לפי אזור */
+.grp-label { display: block; font-size: 14px; font-weight: 700; margin: 2px 0 6px; }
+.grp-search { display: block; width: 100%; min-height: 46px; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); text-align: right; }
+.grp-search:focus { outline: 2px solid var(--pink); outline-offset: 1px; border-color: var(--pink); }
+.grp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.grp-chip { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.grp-chip.on { background: var(--pink-d); border-color: var(--pink-d); color: #fff; font-weight: 700; }
+.grp-count { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+.grp-area[hidden], .grp-place[hidden], .grp-empty[hidden] { display: none; }
+.grp-n { color: var(--muted); font-weight: 400; font-size: 13px; }
+.grp-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.grp-pill { font-size: 12px; line-height: 1.4; background: #f3ece6; color: #5d5668; border-radius: 999px; padding: 1px 9px; }
+.grp-empty { margin: 12px 0 4px; padding: 12px; text-align: center; background: #fff8e8; border-radius: 12px; font-size: 14px; line-height: 1.5; }
