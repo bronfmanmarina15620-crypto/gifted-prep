@@ -4,11 +4,12 @@ import { PHASES, PLAN_WEEKS, weekOf, phaseOf, taskFor, progress, dayKey } from '
 import { conclusions, secs } from './insights'
 import { load, save, wipe, todayKey, type Data, type ExerciseLog, type MockItem } from './storage'
 import { migrateFixed } from './fixes'
+import { faqHtml } from './faq'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
 try { if (migrateFixed(data, bankItem)) save(data) } catch { /* never block the app */ }
-type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about'
+type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about' | 'faq'
 const SEEN_KEY = 'gifted-prep-skip-landing'
 let screen: Screen = localStorage.getItem(SEEN_KEY) ? 'home' : 'landing'
 const HELP_MSG = 'כדאי לבקש מאמא, מאבא או מהמורה להסביר את התרגיל הזה'
@@ -69,7 +70,7 @@ function shell(inner: string, right = ''): void {
 }
 function go(s: Screen): void { stopTimer(); screen = s; render(); window.scrollTo(0, 0) }
 function render(): void {
-  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout } as Record<Screen, () => void>)[screen]()
+  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout, faq: renderFaq } as Record<Screen, () => void>)[screen]()
 }
 
 
@@ -84,7 +85,7 @@ function renderLanding(): void {
     <div class="panel"><b>חמישה סוגי שאלות</b><ul class="land-ul">${types}</ul></div>
     <div class="panel"><b>מה יש באתר?</b><ul class="land-ul">
       <li>✏️ תרגול לכל סוג שאלה, וגם תרגול מעורב</li><li>📝 מבחן דמה עם שעון, כמו על נייר: מדלגים, מסמנים 🚩 וחוזרים</li><li>🔎 לומדים מהטעויות אחרי מבחן הדמה</li><li>🖨️ דפי תרגול להדפסה, עם תשובון</li>
-      <li>🗓️ תוכנית תרגול ל-5 חודשים</li><li>👪 מסך הורים: מה הולך טוב, מה קשה, ומה כדאי לתרגל מחר</li></ul></div>
+      <li>🗓️ תוכנית תרגול ל-5 חודשים</li><li>👪 מסך הורים: מה הולך טוב, מה קשה, ומה כדאי לתרגל מחר</li><li>🦉 שאלות ותשובות להורים על שלב ב׳</li></ul></div>
     <div class="panel"><b>איך משתמשים?</b><ul class="land-ul">
       <li>⏱️ בערך 20 דקות ביום, וזה מספיק</li><li>🔁 בכל שאלה יש עד 3 ניסיונות</li>
       <li>🙈 התשובה לא נחשפת מיד, כדי שהילדים יחשבו בעצמם. אחרי 3 ניסיונות מופיע הסבר קצר על החוק (בחלק מהשאלות)</li><li>🤝 לא הצליח? מבקשים מאמא, מאבא או מהמורה להסביר</li></ul></div>
@@ -112,6 +113,7 @@ function renderHome(): void {
     <button class="ghost" id="btnPaper">🖨️ תרגול על נייר</button>
     <button class="ghost" id="btnPlan">🗓️ תוכנית ל-5 חודשים</button>
     <button class="ghost" id="btnParent">👪 מסך הורים</button>
+    <button class="ghost" id="btnFaq">🦉 שאלות ותשובות להורים</button>
     <p class="note"><a href="#" id="lnkLanding">מה זה האתר? ואיך משתמשים</a></p>
     <p class="note">בכל שאלה יש עד 3 ניסיונות. התשובה לא נחשפת מיד – כך לומדים לחשוב. אחרי 3 ניסיונות מופיע לפעמים הסבר קצר: מה היה החוק.</p>
     <p class="note">מידע רשמי על המבחן (קישור לאתר משרד החינוך): <a href="${OFFICIAL_DESC}" target="_blank" rel="noopener">תיאור המבחן (PDF)</a></p>`)
@@ -127,6 +129,7 @@ function renderHome(): void {
   app.querySelector('#btnPaper')!.addEventListener('click', () => go('paper'))
   app.querySelector('#lnkLanding')!.addEventListener('click', (e) => { e.preventDefault(); go('landing') })
   app.querySelector('#btnParent')!.addEventListener('click', () => go(data.pin ? 'pin' : 'parent'))
+  app.querySelector('#btnFaq')!.addEventListener('click', () => { faqFrom = 'home'; go('faq') })
 }
 
 // ---------- practice ----------
@@ -546,6 +549,7 @@ function renderParent(): void {
     ${c.points.length ? `<div class="panel" id="concl"><b>מסקנות:</b><ul>${c.points.map((p) => `<li>${p}</li>`).join('')}</ul></div>` : ''}
     ${mocks ? `<div class="panel" id="mocks"><b>מבחני דמה אחרונים:</b><ul class="mock-ul">${mocks}</ul><p class="note">בלומדים מהטעויות רואים את השאלות שהיו שגויות או ריקות, עם התשובה הנכונה. מומלץ לעבור עליהן יחד.</p></div>` : ''}
     ${PACE_HTML}
+    <button class="ghost wide" id="btnFaqP">🦉 שאלות ותשובות להורים על שלב ב׳</button>
     <div class="panel"><b>טיפים למחר:</b><ul>${GTYPES.map((t) => `<li><b>${GTYPE_META[t].title}:</b> ${GIFTED_TIPS[t]}</li>`).join('')}</ul></div>
     <h3>מה קל ומה קשה (14 ימים)</h3><div class="panel" id="kinds">${kindSummary(data.log.filter((r) => r.at >= Date.now() - 14 * 86400000))}</div>
     <h3>יומן לפי ימים</h3><div id="xlog">${renderDays(data.log)}</div>
@@ -557,8 +561,14 @@ function renderParent(): void {
   app.querySelectorAll<HTMLButtonElement>('.rev-btn').forEach((b) => b.addEventListener('click', () => startReview(data.mocks[Number(b.dataset.m)])))
   app.querySelector('#setpin')!.addEventListener('click', () => { const v = app.querySelector<HTMLInputElement>('#npin')!.value; if (!/^\d{4,8}$/.test(v)) { alert('קוד של 4 עד 8 ספרות'); return } data.pin = v; save(data); alert('הקוד נשמר'); render() })
   app.querySelector('#rmpin')?.addEventListener('click', () => { data.pin = undefined; save(data); render() })
+  app.querySelector('#btnFaqP')!.addEventListener('click', () => { faqFrom = 'parent'; go('faq') })
   app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); data = load(); go('home') } })
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
+}
+let faqFrom: Screen = 'home'
+function renderFaq(): void {
+  shell(faqHtml(OFFICIAL_DESC, OFFICIAL_EX) + `<button class="ghost" id="back">→ חזרה</button>`)
+  app.querySelector('#back')!.addEventListener('click', () => go(faqFrom))
 }
 function renderAbout(): void {
   shell(`<h2>אודות ופרטיות</h2>
