@@ -5,11 +5,12 @@ import { conclusions, secs } from './insights'
 import { load, save, wipe, todayKey, type Data, type ExerciseLog, type MockItem } from './storage'
 import { migrateFixed } from './fixes'
 import { faqHtml } from './faq'
+import { groupsHtml } from './groups'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
 try { if (migrateFixed(data, bankItem)) save(data) } catch { /* never block the app */ }
-type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about' | 'faq'
+type Screen = 'landing' | 'home' | 'practice' | 'summary' | 'exam' | 'review' | 'paper' | 'plan' | 'pin' | 'parent' | 'about' | 'faq' | 'groups'
 const SEEN_KEY = 'gifted-prep-skip-landing'
 let screen: Screen = localStorage.getItem(SEEN_KEY) ? 'home' : 'landing'
 const HELP_MSG = 'כדאי לבקש מאמא, מאבא או מהמורה להסביר את התרגיל הזה'
@@ -70,7 +71,7 @@ function shell(inner: string, right = ''): void {
 }
 function go(s: Screen): void { stopTimer(); screen = s; render(); window.scrollTo(0, 0) }
 function render(): void {
-  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout, faq: renderFaq } as Record<Screen, () => void>)[screen]()
+  ;({ landing: renderLanding, home: renderHome, practice: renderPractice, summary: renderSummary, exam: renderExam, review: renderReview, paper: renderPaper, plan: renderPlan, pin: renderPin, parent: renderParent, about: renderAbout, faq: renderFaq, groups: renderGroups } as Record<Screen, () => void>)[screen]()
 }
 
 
@@ -114,6 +115,7 @@ function renderHome(): void {
     <button class="ghost" id="btnPlan">🗓️ תוכנית ל-5 חודשים</button>
     <button class="ghost" id="btnParent">👪 מסך הורים</button>
     <button class="ghost" id="btnFaq">🦉 שאלות ותשובות להורים</button>
+    <button class="ghost wide" id="btnGroups">👪 קבוצות ומשאבים להורים</button>
     <p class="note"><a href="#" id="lnkLanding">מה זה האתר? ואיך משתמשים</a></p>
     <p class="note">בכל שאלה יש עד 3 ניסיונות. התשובה לא נחשפת מיד – כך לומדים לחשוב. אחרי 3 ניסיונות מופיע לפעמים הסבר קצר: מה היה החוק.</p>
     <p class="note">מידע רשמי על המבחן (קישור לאתר משרד החינוך): <a href="${OFFICIAL_DESC}" target="_blank" rel="noopener">תיאור המבחן (PDF)</a></p>`)
@@ -130,6 +132,7 @@ function renderHome(): void {
   app.querySelector('#lnkLanding')!.addEventListener('click', (e) => { e.preventDefault(); go('landing') })
   app.querySelector('#btnParent')!.addEventListener('click', () => go(data.pin ? 'pin' : 'parent'))
   app.querySelector('#btnFaq')!.addEventListener('click', () => { faqFrom = 'home'; go('faq') })
+  app.querySelector('#btnGroups')!.addEventListener('click', () => { groupsFrom = 'home'; go('groups') })
 }
 
 // ---------- practice ----------
@@ -550,6 +553,7 @@ function renderParent(): void {
     ${mocks ? `<div class="panel" id="mocks"><b>מבחני דמה אחרונים:</b><ul class="mock-ul">${mocks}</ul><p class="note">בלומדים מהטעויות רואים את השאלות שהיו שגויות או ריקות, עם התשובה הנכונה. מומלץ לעבור עליהן יחד.</p></div>` : ''}
     ${PACE_HTML}
     <button class="ghost wide" id="btnFaqP">🦉 שאלות ותשובות להורים על שלב ב׳</button>
+    <button class="ghost wide" id="btnGroupsP">👪 קבוצות ומשאבים להורים</button>
     <div class="panel"><b>טיפים למחר:</b><ul>${GTYPES.map((t) => `<li><b>${GTYPE_META[t].title}:</b> ${GIFTED_TIPS[t]}</li>`).join('')}</ul></div>
     <h3>מה קל ומה קשה (14 ימים)</h3><div class="panel" id="kinds">${kindSummary(data.log.filter((r) => r.at >= Date.now() - 14 * 86400000))}</div>
     <h3>יומן לפי ימים</h3><div id="xlog">${renderDays(data.log)}</div>
@@ -562,6 +566,7 @@ function renderParent(): void {
   app.querySelector('#setpin')!.addEventListener('click', () => { const v = app.querySelector<HTMLInputElement>('#npin')!.value; if (!/^\d{4,8}$/.test(v)) { alert('קוד של 4 עד 8 ספרות'); return } data.pin = v; save(data); alert('הקוד נשמר'); render() })
   app.querySelector('#rmpin')?.addEventListener('click', () => { data.pin = undefined; save(data); render() })
   app.querySelector('#btnFaqP')!.addEventListener('click', () => { faqFrom = 'parent'; go('faq') })
+  app.querySelector('#btnGroupsP')!.addEventListener('click', () => { groupsFrom = 'parent'; go('groups') })
   app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); data = load(); go('home') } })
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
@@ -581,3 +586,8 @@ function renderAbout(): void {
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
 render()
+let groupsFrom: Screen = 'home'
+function renderGroups(): void {
+  shell(groupsHtml() + `<button class="ghost" id="back">→ חזרה</button>`)
+  app.querySelector('#back')!.addEventListener('click', () => go(groupsFrom))
+}

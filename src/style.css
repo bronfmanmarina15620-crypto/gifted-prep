@@ -613,3 +613,15 @@ details.ex>summary b::before{content:none}
 .faq-ul li { margin: 5px 0; line-height: 1.55; }
 .faq-src { text-align: right; }
 .faq-src .faq-ul { list-style: none; padding: 0; }
+
+/* ---------- קבוצות ומשאבים להורים ---------- */
+.grp { text-align: right; }
+.grp h3 { margin: 2px 0 8px; color: var(--pink-d); font-size: 16px; }
+.grp-list { list-style: none; margin: 0; padding: 0; }
+.grp-item { padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.45; }
+.grp-item:first-child { border-top: 0; padding-top: 2px; }
+.grp-item a { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.grp-desc { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.45; }
+.grp-intro { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; }
+.grp-region { margin: 14px 0 4px; font-size: 15px; color: var(--ink); }
+.grp-invite { text-align: center; background: #fff8e8; border-color: #ffe6b0; font-weight: 700; line-height: 1.55; }
