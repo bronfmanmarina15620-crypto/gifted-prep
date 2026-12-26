@@ -7,6 +7,9 @@ const OURS: Link[] = [
   { name: 'אתר התרגול החינמי חושבים בכיף', desc: 'תרגול חינמי לשלב ב׳, בלי הרשמה.', url: 'https://bronfmanmarina15620-crypto.github.io/gifted-prep/' },
   { name: 'עמוד הפייסבוק חושבים בכיף', desc: 'חידות, סרטונים ועדכונים להורים.', url: 'https://www.facebook.com/profile.php?id=61597709984866' },
   { name: 'קבוצת הוואטסאפ "חושבים בכיף – פידבק הורים"', desc: 'מקום לשאלות, פידבק ועדכונים מההורים.', url: 'https://chat.whatsapp.com/H6L5jeHPNT0AmgmK83oZ8M' },
+  { name: 'ערוץ היוטיוב חושבים בכיף', desc: 'סרטוני חידות קצרים עם הינשוף קוקי.', url: 'https://www.youtube.com/@hoshvim_bekef' },
+  { name: 'אינסטגרם חושבים בכיף', desc: 'חידות, כרטיסי מידע וטיפים להורים.', url: 'https://www.instagram.com/hoshvim_bekef/' },
+  { name: 'טיקטוק חושבים בכיף', desc: 'חידות חשיבה קצרות עם קוקי.', url: 'https://www.tiktok.com/@hoshvim_bekef' },
 ]
 
 // מאגר מקומות להורים: 28 שהיו באתר + 63 מקומות מאומתים חדשים (25.12.2026)
