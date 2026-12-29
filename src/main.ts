@@ -83,6 +83,7 @@ function syncHash(s: Screen): void {
   } catch { /* restricted history: ignore */ }
 }
 function go(s: Screen): void {
+  document.querySelector('#replacePop')?.remove()
   if (screen === 'exam' && s !== 'exam') pauseExamClock()
   if (screen === 'practice' && s !== 'practice') pausePracticeClock()
   if (screen === 'review' && s !== 'review') reviewActive = false
@@ -185,6 +186,9 @@ function savePractice(): void {
   writeResume(s)
 }
 function startPractice(t: GType | 'mixed'): void {
+  askBeforeReplacing(() => beginPractice(t))
+}
+function beginPractice(t: GType | 'mixed'): void {
   curType = t; items = pickSession(t, data.log, SESSION_N)
   qi = 0; attempts = 0; answers = []; okCount = 0; firstCount = 0; helpList = []; itemStart = Date.now()
   qDone = null; pSpent = 0; pRunning = true; practiceActive = true
@@ -300,6 +304,9 @@ let timerId: number | undefined
 function stopTimer(): void { if (timerId) clearInterval(timerId); timerId = undefined }
 function startExam(): void { ephase = 'intro'; go('exam') }
 function buildExam(mode: ExamMode, types: GType[]): void {
+  askBeforeReplacing(() => beginExam(mode, types))
+}
+function beginExam(mode: ExamMode, types: GType[]): void {
   const seen: Record<string, number> = {}
   for (const r of data.log) seen[r.itemId] = (seen[r.itemId] ?? 0) + 1
   exam = types.map((t) => { const it = pickExamChapter(t, EXAM_N, seen, data.log); return { type: t, items: it, ans: it.map(() => null), flag: it.map(() => false), start: 0, ms: it.map(() => 0) } })
@@ -444,7 +451,10 @@ function reviewList(m: Data['mocks'][number]): RevRow[] {
   for (const x of rows) { const it = bankItem(x.id); if (it && x.a !== it.correct) out.push({ it, a: x.a, f: !!x.f }) }
   return out
 }
-function startReview(m: Data['mocks'][number]): void { review = reviewList(m); ri = 0; reviewMockAt = m.at; reviewActive = review.length > 0; go('review'); saveReview() }
+function startReview(m: Data['mocks'][number]): void {
+  if (reviewList(m).length) askBeforeReplacing(() => beginReview(m)); else beginReview(m)
+}
+function beginReview(m: Data['mocks'][number]): void { review = reviewList(m); ri = 0; reviewMockAt = m.at; reviewActive = review.length > 0; go('review'); saveReview() }
 function fillSentence(it: GItem): string {
   const parts = strip(it.options[it.correct]).split('/').map((s) => s.trim())
   let k = 0
@@ -713,6 +723,43 @@ function usableResume(): ResumeSave | null {
   if (ok) return s
   clearResume(); return null
 }
+function askBeforeReplacing(start: () => void): void {
+  if (!usableResume()) { start(); return }
+  document.querySelector('#replacePop')?.remove()
+  const previous = document.activeElement as HTMLElement | null
+  const d = document.createElement('div')
+  d.className = 'fb-pop'; d.id = 'replacePop'; d.dir = 'rtl'
+  d.innerHTML = '<div class="fb-box replace-box" role="alertdialog" aria-modal="true" aria-labelledby="replaceText">' +
+    '<p class="replace-text" id="replaceText">יש לך תרגול שעוד לא סיימת.<br>להתחיל משהו חדש?<br>מה שנשמר יימחק</p>' +
+    '<button type="button" class="ghost wide" id="replaceYes">כן, להתחיל חדש</button>' +
+    '<button type="button" class="primary" id="replaceNo">לא, לחזור לתרגול שלי</button>' +
+    '</div>'
+  document.body.appendChild(d)
+  const close = () => { d.remove(); document.removeEventListener('keydown', onKey) }
+  const resetPrevious = () => {
+    clearResume(); pendingResume = null
+    practiceActive = false; examActive = false; reviewActive = false; examClockPaused = false
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (!d.isConnected) { document.removeEventListener('keydown', onKey); return }
+    if (e.key === 'Escape') { close(); previous?.focus() }
+    else if (e.key === 'Tab') {
+      const buttons = Array.from(d.querySelectorAll<HTMLButtonElement>('button'))
+      e.preventDefault()
+      const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+      buttons[(i + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus()
+    }
+  }
+  document.addEventListener('keydown', onKey)
+  d.querySelector('#replaceYes')!.addEventListener('click', () => { close(); resetPrevious(); start() })
+  d.querySelector('#replaceNo')!.addEventListener('click', () => {
+    close()
+    const latest = usableResume()
+    if (latest) { resetPrevious(); writeResume(latest); restoreResume(latest) }
+  })
+  d.querySelector<HTMLButtonElement>('#replaceNo')!.focus()
+}
+
 function resumeBoxHtml(): string {
   const s = usableResume()
   pendingResume = s

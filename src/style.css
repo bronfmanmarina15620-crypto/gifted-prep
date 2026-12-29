@@ -649,3 +649,7 @@ details.ex>summary b::before{content:none}
 .resume-box .resume-where { font-size: 15px; color: var(--muted); margin: 0 0 6px; }
 .resume-box .primary { font-size: 19px; min-height: 56px; margin-top: 8px; }
 .resume-box .ghost.wide { min-height: 48px; font-size: 16px; margin-top: 10px; }
+.replace-box { margin: 0 auto; padding: 24px 18px; text-align: center; border: 2px solid #ffd98a; background: #fffaf0; }
+.replace-box .replace-text { font-size: 20px; font-weight: 700; line-height: 1.5; color: var(--ink); margin: 0 0 20px; text-align: center; text-wrap: balance; }
+.replace-box .ghost.wide { display: block; width: 100%; margin: 0; min-height: 54px; font-size: 18px; color: var(--ink); }
+.replace-box .primary { display: block; width: 100%; margin: 10px 0 0; min-height: 56px; font-size: 18px; }
