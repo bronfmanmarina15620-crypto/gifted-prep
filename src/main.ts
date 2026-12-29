@@ -6,6 +6,7 @@ import { load, save, wipe, todayKey, type Data, type ExerciseLog, type MockItem 
 import { migrateFixed } from './fixes'
 import { faqHtml } from './faq'
 import { groupsHtml, bindGroups } from './groups'
+import { readResume, writeResume, clearResume, type PracticeSave, type ExamSave, type ResumeSave } from './resume'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 let data: Data = load()
@@ -81,7 +82,12 @@ function syncHash(s: Screen): void {
     else if (location.hash) history.replaceState(null, '', location.pathname + location.search)
   } catch { /* restricted history: ignore */ }
 }
-function go(s: Screen): void { stopTimer(); screen = s; syncHash(s); render(); window.scrollTo(0, 0) }
+function go(s: Screen): void {
+  if (screen === 'exam' && s !== 'exam') pauseExamClock()
+  if (screen === 'practice' && s !== 'practice') pausePracticeClock()
+  if (screen === 'review' && s !== 'review') reviewActive = false
+  stopTimer(); screen = s; syncHash(s); render(); window.scrollTo(0, 0)
+}
 window.addEventListener('hashchange', () => {
   const h = hashScreen()
   if (h) { if (h === 'faq') faqFrom = 'home'; else groupsFrom = 'home'; if (screen !== h) go(h) }
@@ -97,6 +103,7 @@ function renderLanding(): void {
   const types = GTYPES.map((t) => `<li>${GTYPE_META[t].emoji} ${GTYPE_META[t].title}</li>`).join('')
   shell(`
     <div class="land">
+    ${resumeBoxHtml()}
     <h1 class="land-h">תרגול חינמי לשלב ב׳ 🧠</h1>
     <p class="lead">אתר קטן וחמים לתרגול לשלב ב׳ של מבחן המחוננים בכיתה ג׳. בלי לחץ, בקצב של הילדים.</p>
     <p class="note land-year">מעודכן למבחן מחוננים שלב ב׳ 2027 (תשפ״ז)</p>
@@ -120,6 +127,7 @@ function renderLanding(): void {
     <div class="land-parents"><p class="note land-parents-t">להורים:</p>
     <button class="ghost wide" id="landFaq">🦉 שאלות ותשובות להורים</button>
     <button class="ghost wide" id="landGroups">👪 קבוצות ומשאבים להורים</button></div></div>`)
+  bindResume()
   const enter = () => { if (app.querySelector<HTMLInputElement>('#rem')!.checked) localStorage.setItem(SEEN_KEY, '1'); go('home') }
   app.querySelector('#start')!.addEventListener('click', enter)
   app.querySelector('#skip')!.addEventListener('click', (e) => { e.preventDefault(); enter() })
@@ -130,6 +138,7 @@ function renderLanding(): void {
 // ---------- home ----------
 function renderHome(): void {
   shell(`
+    ${resumeBoxHtml()}
     <p class="lead">תרגול חינמי לשלב ב׳ של מבחן המחוננים, כיתה ג׳. חמישה סוגי שאלות, מבחן דמה ותוכנית ל-5 חודשים.</p>
     <div class="mod-grid" id="mods"></div>
     <button class="primary" id="btnMixed">🎲 תרגול מעורב</button>
@@ -142,6 +151,7 @@ function renderHome(): void {
     <p class="note"><a href="#" id="lnkLanding">מה זה האתר? ואיך משתמשים</a></p>
     <p class="note">בכל שאלה יש עד 3 ניסיונות. התשובה לא נחשפת מיד – כך לומדים לחשוב. אחרי 3 ניסיונות מופיע לפעמים הסבר קצר: מה היה החוק.</p>
     <p class="note">מידע רשמי על המבחן (קישור לאתר משרד החינוך): <a href="${OFFICIAL_DESC}" target="_blank" rel="noopener">תיאור המבחן (PDF)</a></p>`)
+  bindResume()
   const grid = app.querySelector('#mods')!
   GTYPES.forEach((t) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mod-card'
@@ -163,10 +173,22 @@ let items: GItem[] = []
 let qi = 0, attempts = 0, answers: string[] = [], itemStart = 0, okCount = 0, firstCount = 0
 let helpList: string[] = []
 let curType: GType | 'mixed' = 'mixed'
+let qDone: null | 'ok' | 'help' = null // the current question is finished (already logged) and waits to move on
+let pSpent = 0, pRunning = false // active time on the current question (not counted while the app is closed)
+let practiceActive = false
+function practiceSpent(): number { return pSpent + (pRunning ? Date.now() - itemStart : 0) }
+function pausePracticeClock(): void { if (pRunning) { pSpent += Date.now() - itemStart; pRunning = false } }
+function resumePracticeClock(): void { if (!pRunning) { itemStart = Date.now(); pRunning = true } }
+function savePractice(): void {
+  if (!practiceActive || !items.length) return
+  const s: PracticeSave = { v: 1, kind: 'practice', savedAt: Date.now(), curType, ids: items.map((it) => it.id), qi, attempts, answers: [...answers], okCount, firstCount, helpList: [...helpList], spentMs: practiceSpent(), done: qDone }
+  writeResume(s)
+}
 function startPractice(t: GType | 'mixed'): void {
   curType = t; items = pickSession(t, data.log, SESSION_N)
   qi = 0; attempts = 0; answers = []; okCount = 0; firstCount = 0; helpList = []; itemStart = Date.now()
-  go('practice')
+  qDone = null; pSpent = 0; pRunning = true; practiceActive = true
+  go('practice'); savePractice()
 }
 function itemHtml(it: GItem): string {
   fbItem = it
@@ -175,6 +197,8 @@ function itemHtml(it: GItem): string {
   <button type="button" class="fb-btn" id="fbBtn">💬 פידבק על השאלה</button><p class="fb-note">השאלה מועתקת (בלי התשובה), ואז פותחים את קבוצת הוואטסאפ ומדביקים.</p>`
 }
 function renderPractice(): void {
+  practiceActive = true
+  if (!document.hidden) resumePracticeClock()
   const it = items[qi]
   shell(`
     <div class="stats"><div class="chip"><b>${qi + 1}/${items.length}</b><small>שאלה</small></div><div class="chip"><b>${okCount}</b><small>נכון</small></div></div>
@@ -184,13 +208,29 @@ function renderPractice(): void {
     <button class="ghost" id="btnStop">סיום</button>`)
   bindFeedback()
   app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => b.addEventListener('click', () => answer(Number(b.dataset.i))))
-  app.querySelector('#btnStop')!.addEventListener('click', () => { if (confirm('לסיים את התרגול עכשיו?')) (qi > 0 ? go('summary') : go('home')) })
+  app.querySelector('#btnStop')!.addEventListener('click', () => { if (confirm('לסיים את התרגול עכשיו?')) { practiceActive = false; clearResume(); qi > 0 ? go('summary') : go('home') } })
+  if (qDone) showDone(it)
 }
 function log(it: GItem, outcome: ExerciseLog['outcome']): void {
-  data.log = [...data.log, { at: Date.now(), date: todayKey(), area: 'gifted' as const, type: 'g:' + it.type, itemId: it.id, answers: [...answers], attempts, ms: Date.now() - itemStart, outcome, plain: it.plain }].slice(-3000)
+  data.log = [...data.log, { at: Date.now(), date: todayKey(), area: 'gifted' as const, type: 'g:' + it.type, itemId: it.id, answers: [...answers], attempts, ms: practiceSpent(), outcome, plain: it.plain }].slice(-3000)
   save(data)
 }
+/** the message of a question that is already finished; same as right after answering */
+function showDone(it: GItem): void {
+  const msg = app.querySelector<HTMLElement>('#msg')!
+  app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => (b.disabled = true))
+  if (qDone === 'ok') {
+    msg.className = 'msg ok'; msg.textContent = attempts > 1 ? 'יופי! עכשיו נכון ⭐' : 'כל הכבוד! ⭐'
+    setTimeout(next, 700); return
+  }
+  msg.className = 'msg no'
+  const why = whyHtml(it)
+  if (!why) { msg.textContent = HELP_MSG + ' 💛'; setTimeout(next, 2600); return }
+  msg.innerHTML = `${esc(HELP_MSG)} 💛${why}<button type="button" class="primary" id="gotIt">הבנתי, ממשיכים ▶</button>`
+  msg.querySelector('#gotIt')!.addEventListener('click', next)
+}
 function answer(i: number): void {
+  if (qDone) return
   const it = items[qi]
   app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => (b.disabled = true))
   attempts++; answers.push('אבגד'[i])
@@ -198,19 +238,20 @@ function answer(i: number): void {
   if (i === it.correct) {
     msg.className = 'msg ok'; msg.textContent = attempts > 1 ? 'יופי! עכשיו נכון ⭐' : 'כל הכבוד! ⭐'
     okCount++; if (attempts === 1) firstCount++
-    log(it, attempts === 1 ? 'first' : 'solved'); setTimeout(next, 700); return
+    log(it, attempts === 1 ? 'first' : 'solved'); qDone = 'ok'; savePractice(); setTimeout(next, 700); return
   }
   msg.className = 'msg no'
-  if (attempts < 3) { msg.textContent = attempts === 1 ? 'כמעט... אפשר לנסות שוב 💛' : 'עוד ניסיון אחד. חושבים בשקט ובודקים שוב 💛'; setTimeout(render, 1000); return }
-  helpList.push(it.plain); log(it, 'help')
+  if (attempts < 3) { savePractice(); msg.textContent = attempts === 1 ? 'כמעט... אפשר לנסות שוב 💛' : 'עוד ניסיון אחד. חושבים בשקט ובודקים שוב 💛'; setTimeout(render, 1000); return }
+  helpList.push(it.plain); log(it, 'help'); qDone = 'help'; savePractice()
   const why = whyHtml(it)
   if (!why) { msg.textContent = HELP_MSG + ' 💛'; setTimeout(next, 2600); return }
   msg.innerHTML = `${esc(HELP_MSG)} 💛${why}<button type="button" class="primary" id="gotIt">הבנתי, ממשיכים ▶</button>`
   msg.querySelector('#gotIt')!.addEventListener('click', next)
 }
 function next(): void {
-  qi++; attempts = 0; answers = []; itemStart = Date.now()
-  if (qi >= items.length) go('summary'); else render()
+  if (screen !== 'practice' || !practiceActive) return
+  qi++; attempts = 0; answers = []; qDone = null; pSpent = 0; itemStart = Date.now(); pRunning = !document.hidden
+  if (qi >= items.length) { practiceActive = false; clearResume(); go('summary') } else { render(); savePractice() }
 }
 function renderSummary(): void {
   const tip = curType === 'mixed' ? '' : `<div class="panel"><b>טיפ:</b> ${GIFTED_TIPS[curType]}</div>`
@@ -241,6 +282,20 @@ type ExamMode = 'full' | 'breaks' | 'single'
 let exam: Ch[] = [], ec = 0, eq = 0, qStart = 0
 let examMode: ExamMode = 'breaks', examStart = 0, askEnd = false
 let ephase: 'intro' | 'pick' | 'ch' | 'q' | 'res' = 'intro'
+let examActive = false // an unfinished mock is in progress (also while the child is on another screen)
+let examClockPaused = false, examPausedLeft = EXAM_CHAPTER_MS
+let examElapsedBase = 0, examRunFrom = 0 // active time of a full sitting
+function examElapsed(): number { return examElapsedBase + (examRunFrom ? Date.now() - examRunFrom : 0) }
+function saveExam(): void {
+  if (!examActive || !exam.length || (ephase !== 'ch' && ephase !== 'q')) return
+  const s: ExamSave = {
+    v: 1, kind: 'exam', savedAt: Date.now(), mode: examMode, phase: ephase, ec, eq, askEnd,
+    leftMs: ephase === 'q' ? left() : EXAM_CHAPTER_MS, examElapsedMs: examElapsed(),
+    qSpentMs: ephase === 'q' && !examClockPaused ? Math.max(0, Date.now() - qStart) : 0,
+    chapters: exam.map((c) => ({ type: c.type, ids: c.items.map((it) => it.id), ans: [...c.ans], flag: [...c.flag], ms: [...c.ms] })),
+  }
+  writeResume(s)
+}
 let timerId: number | undefined
 function stopTimer(): void { if (timerId) clearInterval(timerId); timerId = undefined }
 function startExam(): void { ephase = 'intro'; go('exam') }
@@ -248,9 +303,11 @@ function buildExam(mode: ExamMode, types: GType[]): void {
   const seen: Record<string, number> = {}
   for (const r of data.log) seen[r.itemId] = (seen[r.itemId] ?? 0) + 1
   exam = types.map((t) => { const it = pickExamChapter(t, EXAM_N, seen, data.log); return { type: t, items: it, ans: it.map(() => null), flag: it.map(() => false), start: 0, ms: it.map(() => 0) } })
-  examMode = mode; examStart = 0; ec = 0; eq = 0; askEnd = false; ephase = 'ch'; render(); window.scrollTo(0, 0)
+  examMode = mode; examStart = 0; ec = 0; eq = 0; askEnd = false; ephase = 'ch'
+  examActive = true; examClockPaused = false; examElapsedBase = 0; examRunFrom = 0
+  render(); window.scrollTo(0, 0); saveExam()
 }
-const left = () => Math.max(0, EXAM_CHAPTER_MS - (Date.now() - exam[ec].start))
+const left = () => examClockPaused ? examPausedLeft : Math.max(0, EXAM_CHAPTER_MS - (Date.now() - exam[ec].start))
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`
 const empties = (ch: Ch) => ch.ans.filter((a) => a === null).length
 function remindHtml(): string {
@@ -262,17 +319,36 @@ function tick(): void {
   timerId = window.setInterval(() => {
     const el = document.querySelector('#gtimer'); if (el) el.textContent = `⏱ ${fmt(left())} לחלק הזה`
     const rm = document.querySelector<HTMLElement>('#gremind'); if (rm) { const t = remindHtml(); rm.textContent = t; rm.hidden = !t }
+    saveExam()
     if (left() === 0) { stopTimer(); leaveQ(); alert('הזמן של החלק הזה נגמר. עוברים הלאה.'); nextCh() }
   }, 1000)
 }
-function leaveQ(): void { if (ephase === 'q' && exam[ec]) { exam[ec].ms[eq] += Date.now() - qStart; qStart = Date.now() } }
-function gotoQ(i: number): void { leaveQ(); eq = Math.max(0, Math.min(exam[ec].items.length - 1, i)); askEnd = false; render(); window.scrollTo(0, 0) }
+/** stop the part clock (and the time counted on the current question) without losing the time left */
+function pauseExamClock(): void {
+  if (!examActive) return
+  if (ephase === 'q' && exam[ec] && !examClockPaused) {
+    examPausedLeft = left()
+    exam[ec].ms[eq] += Math.max(0, Date.now() - qStart); qStart = Date.now()
+    examClockPaused = true
+    if (examRunFrom) { examElapsedBase += Date.now() - examRunFrom; examRunFrom = 0 }
+  }
+  stopTimer(); saveExam()
+}
+function resumeExamClock(): void {
+  if (!examClockPaused || ephase !== 'q' || !exam[ec] || screen !== 'exam') return
+  exam[ec].start = Date.now() - (EXAM_CHAPTER_MS - examPausedLeft)
+  qStart = Date.now(); examClockPaused = false
+  if (examStart && !examRunFrom) examRunFrom = Date.now()
+  tick()
+}
+function leaveQ(): void { if (ephase === 'q' && exam[ec] && !examClockPaused) { exam[ec].ms[eq] += Date.now() - qStart; qStart = Date.now() } }
+function gotoQ(i: number): void { leaveQ(); eq = Math.max(0, Math.min(exam[ec].items.length - 1, i)); askEnd = false; render(); window.scrollTo(0, 0); saveExam() }
 function nextCh(): void {
-  stopTimer(); ec++; eq = 0; askEnd = false
-  if (ec >= exam.length) finishExam(); else { ephase = 'ch'; render(); window.scrollTo(0, 0) }
+  stopTimer(); ec++; eq = 0; askEnd = false; examClockPaused = false
+  if (ec >= exam.length) finishExam(); else { ephase = 'ch'; render(); window.scrollTo(0, 0); saveExam() }
 }
 function finishExam(): void {
-  stopTimer(); ec = exam.length - 1
+  stopTimer(); examActive = false; examClockPaused = false; examRunFrom = 0; clearResume(); ec = exam.length - 1
   let ok = 0, total = 0
   const at = Date.now(), items: MockItem[] = []
   exam.forEach((ch) => ch.items.forEach((it, i) => {
@@ -310,9 +386,9 @@ function renderExam(): void {
   if (ephase === 'ch') {
     const t = exam[ec].type
     const between = ec === 0 ? '' : examMode === 'full' ? `<div class="panel calm">🏁 ממשיכים ישר לחלק הבא, כמו במבחן האמיתי. כל הכבוד על ההתמדה!</div>` : examMode === 'breaks' ? `<div class="panel calm">☕ אפשר לנוח דקה, לשתות מים ולהתמתח. כשמוכנים, ממשיכים.</div>` : ''
-    const total = examMode === 'full' && examStart ? `<p class="note">עברו ${Math.round((Date.now() - examStart) / 60000)} דקות מתחילת המבחן.</p>` : ''
+    const total = examMode === 'full' && examStart ? `<p class="note">עברו ${Math.round(examElapsed() / 60000)} דקות מתחילת המבחן.</p>` : ''
     shell(`${between}<h2>חלק ${ec + 1}${exam.length > 1 ? ` מתוך ${exam.length}` : ''}: ${GTYPE_META[t].title}</h2><div class="panel exam-instr"><strong>הוראות</strong><p>${EXAM_INSTR[t]}</p><p class="note">${EXAM_N} שאלות · 14 דקות · ${NAV_TIP}</p></div>${total}<button class="primary" id="go">מתחילים את החלק</button>`)
-    app.querySelector('#go')!.addEventListener('click', () => { if (!examStart) examStart = Date.now(); exam[ec].start = Date.now(); qStart = Date.now(); eq = 0; ephase = 'q'; tick(); render() }); return
+    app.querySelector('#go')!.addEventListener('click', () => { if (!examStart) examStart = Date.now(); if (!examRunFrom) examRunFrom = Date.now(); exam[ec].start = Date.now(); qStart = Date.now(); eq = 0; ephase = 'q'; examClockPaused = false; tick(); render(); saveExam() }); return
   }
   if (ephase === 'q') {
     const ch = exam[ec], last = eq === ch.items.length - 1, n = empties(ch)
@@ -329,7 +405,7 @@ function renderExam(): void {
     app.querySelectorAll<HTMLButtonElement>('.g-opt').forEach((b) => {
       if (a !== null && Number(b.dataset.i) === a) b.classList.add('sel')
       b.addEventListener('click', () => {
-        const was = ch.ans[eq]; ch.ans[eq] = Number(b.dataset.i)
+        const was = ch.ans[eq]; ch.ans[eq] = Number(b.dataset.i); saveExam()
         app.querySelectorAll('.g-opt').forEach((x) => x.classList.remove('sel')); b.classList.add('sel')
         if (was === null && !last) setTimeout(() => gotoQ(eq + 1), 350); else gotoQ(eq)
       })
@@ -337,7 +413,7 @@ function renderExam(): void {
     app.querySelectorAll<HTMLButtonElement>('.qm[data-q]').forEach((b) => b.addEventListener('click', () => gotoQ(Number(b.dataset.q))))
     app.querySelector('#qPrev')!.addEventListener('click', () => gotoQ(eq - 1))
     app.querySelector('#qFlag')!.addEventListener('click', () => { ch.flag[eq] = !ch.flag[eq]; gotoQ(eq) })
-    const end = () => { if (empties(ch)) { askEnd = true; render() } else { leaveQ(); nextCh() } }
+    const end = () => { if (empties(ch)) { askEnd = true; render(); saveExam() } else { leaveQ(); nextCh() } }
     app.querySelector('#qNext')!.addEventListener('click', () => (last ? end() : gotoQ(eq + 1)))
     app.querySelector('#qEnd')?.addEventListener('click', end)
     app.querySelector('#goEmpty')?.addEventListener('click', () => gotoQ(ch.ans.findIndex((x) => x === null)))
@@ -358,6 +434,8 @@ function renderExam(): void {
 // ---------- learn from mistakes (after a mock test) ----------
 type RevRow = { it: GItem; a: number | null; f?: boolean }
 let review: RevRow[] = [], ri = 0
+let reviewActive = false, reviewMockAt = 0
+function saveReview(): void { if (reviewActive && review.length) writeResume({ v: 1, kind: 'review', savedAt: Date.now(), mockAt: reviewMockAt, ri }) }
 /** wrong + skipped questions of one mock; old mocks (before v8) are rebuilt from the log rows saved with them */
 function reviewList(m: Data['mocks'][number]): RevRow[] {
   let rows: { id: string; a: number | null; f?: number }[] = m.items ?? []
@@ -366,7 +444,7 @@ function reviewList(m: Data['mocks'][number]): RevRow[] {
   for (const x of rows) { const it = bankItem(x.id); if (it && x.a !== it.correct) out.push({ it, a: x.a, f: !!x.f }) }
   return out
 }
-function startReview(m: Data['mocks'][number]): void { review = reviewList(m); ri = 0; go('review') }
+function startReview(m: Data['mocks'][number]): void { review = reviewList(m); ri = 0; reviewMockAt = m.at; reviewActive = review.length > 0; go('review'); saveReview() }
 function fillSentence(it: GItem): string {
   const parts = strip(it.options[it.correct]).split('/').map((s) => s.trim())
   let k = 0
@@ -391,9 +469,9 @@ function renderReview(): void {
   <button class="ghost wide" id="back">יציאה</button>`)
   app.querySelectorAll<HTMLButtonElement>('#qhost .g-opt').forEach((b) => { const i = Number(b.dataset.i); b.disabled = true; if (i === it.correct) b.classList.add('right'); else if (i === a) b.classList.add('wrong') })
   app.querySelector('#fbBtn')?.remove(); app.querySelector('#qhost .fb-note')?.remove()
-  app.querySelector('#rPrev')!.addEventListener('click', () => { ri--; render(); window.scrollTo(0, 0) })
-  app.querySelector('#rNext')!.addEventListener('click', () => { if (ri === review.length - 1) go('home'); else { ri++; render(); window.scrollTo(0, 0) } })
-  app.querySelector('#back')!.addEventListener('click', () => go('home'))
+  app.querySelector('#rPrev')!.addEventListener('click', () => { ri--; render(); window.scrollTo(0, 0); saveReview() })
+  app.querySelector('#rNext')!.addEventListener('click', () => { if (ri === review.length - 1) { reviewActive = false; clearResume(); go('home') } else { ri++; render(); window.scrollTo(0, 0); saveReview() } })
+  app.querySelector('#back')!.addEventListener('click', () => { reviewActive = false; clearResume(); go('home') })
 }
 
 // ---------- paper practice ----------
@@ -590,7 +668,7 @@ function renderParent(): void {
   app.querySelector('#rmpin')?.addEventListener('click', () => { data.pin = undefined; save(data); render() })
   app.querySelector('#btnFaqP')!.addEventListener('click', () => { faqFrom = 'parent'; go('faq') })
   app.querySelector('#btnGroupsP')!.addEventListener('click', () => { groupsFrom = 'parent'; go('groups') })
-  app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); data = load(); go('home') } })
+  app.querySelector('#wipe')!.addEventListener('click', () => { if (confirm('למחוק את כל ההתקדמות מהמכשיר הזה?')) { wipe(); clearResume(); data = load(); go('home') } })
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
 function renderFaq(): void {
@@ -607,6 +685,91 @@ function renderAbout(): void {
   <button class="ghost" id="back">→ חזרה</button>`)
   app.querySelector('#back')!.addEventListener('click', () => go('home'))
 }
+
+// ---------- continue where I stopped ----------
+let pendingResume: ResumeSave | null = null
+const MODE_HE: Record<ExamSave['mode'], string> = { full: 'ישיבה מלאה', breaks: 'עם הפסקות בין החלקים', single: 'חלק אחד' }
+function resumeTitle(s: ResumeSave): string {
+  if (s.kind === 'practice') return `✏️ תרגול: ${s.curType === 'mixed' ? 'תרגול מעורב' : GTYPE_META[s.curType as GType]?.title ?? ''}`
+  if (s.kind === 'exam') return `📝 מבחן דמה (${MODE_HE[s.mode]})`
+  return '🔎 לומדים מהטעויות'
+}
+function resumeWhere(s: ResumeSave): string {
+  if (s.kind === 'practice') return `שאלה ${s.qi + 1} מתוך ${s.ids.length}`
+  if (s.kind === 'exam') {
+    const part = `חלק ${s.ec + 1} מתוך ${s.chapters.length}`
+    if (s.phase === 'ch') return `${part} · לפני תחילת החלק`
+    return `${part} · שאלה ${s.eq + 1} מתוך ${s.chapters[s.ec].ids.length} · נשארו ${fmt(s.leftMs)}`
+  }
+  return `שאלה ${s.ri + 1}`
+}
+/** the saved session, or null if it points to questions that no longer exist */
+function usableResume(): ResumeSave | null {
+  const s = readResume()
+  if (!s) return null
+  const ok = s.kind === 'practice' ? s.ids.every((id: string) => !!bankItem(id)) && (s.curType === 'mixed' || GTYPES.includes(s.curType as GType))
+    : s.kind === 'exam' ? s.chapters.every((c) => GTYPES.includes(c.type as GType) && c.ids.every((id: string) => !!bankItem(id)))
+    : (() => { const m = data.mocks.find((x) => x.at === s.mockAt); return !!m && s.ri < reviewList(m).length })()
+  if (ok) return s
+  clearResume(); return null
+}
+function resumeBoxHtml(): string {
+  const s = usableResume()
+  pendingResume = s
+  if (!s) return ''
+  return `<div class="panel resume-box" id="resumeBox"><b class="resume-h">💛 עצרת באמצע</b>
+    <p class="resume-what">${esc(resumeTitle(s))}</p><p class="resume-where">${esc(resumeWhere(s))}</p>
+    <button type="button" class="primary" id="btnResume">▶ להמשיך מאיפה שעצרתי</button>
+    <button type="button" class="ghost wide" id="btnRestart">להתחיל מחדש</button></div>`
+}
+function bindResume(): void {
+  app.querySelector('#btnResume')?.addEventListener('click', () => { const s = pendingResume; if (s) restoreResume(s) })
+  app.querySelector('#btnRestart')?.addEventListener('click', () => {
+    clearResume(); pendingResume = null
+    practiceActive = false; examActive = false; reviewActive = false
+    document.querySelector('#resumeBox')?.remove()
+  })
+}
+function restoreResume(s: ResumeSave): void {
+  pendingResume = null
+  if (s.kind === 'practice') {
+    curType = s.curType as GType | 'mixed'; items = s.ids.map((id) => bankItem(id)!)
+    qi = s.qi; attempts = s.attempts; answers = [...s.answers]; okCount = s.okCount; firstCount = s.firstCount; helpList = [...s.helpList]
+    qDone = s.done; pSpent = Math.max(0, s.spentMs); pRunning = false; itemStart = Date.now(); practiceActive = true
+    go('practice'); return
+  }
+  if (s.kind === 'exam') {
+    exam = s.chapters.map((c) => ({ type: c.type as GType, items: c.ids.map((id) => bankItem(id)!), ans: [...c.ans], flag: [...c.flag], start: 0, ms: [...c.ms] }))
+    examMode = s.mode; ec = s.ec; eq = s.eq; askEnd = s.askEnd; ephase = s.phase
+    examActive = true
+    examElapsedBase = Math.max(0, s.examElapsedMs); examRunFrom = 0
+    examStart = s.examElapsedMs > 0 || s.phase === 'q' || s.ec > 0 ? Date.now() : 0
+    if (s.phase === 'q') {
+      examPausedLeft = Math.min(EXAM_CHAPTER_MS, Math.max(0, s.leftMs)); examClockPaused = true
+      exam[ec].ms[eq] += Math.max(0, s.qSpentMs)
+      if (examPausedLeft === 0) { examClockPaused = false; go('exam'); nextCh(); return }
+    } else examClockPaused = false
+    go('exam')
+    if (s.phase === 'q' && !document.hidden) resumeExamClock()
+    return
+  }
+  const m = data.mocks.find((x) => x.at === s.mockAt)!
+  review = reviewList(m); ri = Math.min(s.ri, review.length - 1); reviewMockAt = m.at; reviewActive = true
+  go('review')
+}
+function onHidden(): void {
+  if (screen === 'exam') pauseExamClock()
+  if (screen === 'practice') { pausePracticeClock(); savePractice() }
+}
+function onVisible(): void {
+  if (document.hidden) return
+  if (screen === 'exam') resumeExamClock()
+  if (screen === 'practice') resumePracticeClock()
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) onHidden(); else onVisible() })
+window.addEventListener('pagehide', onHidden)
+window.addEventListener('pageshow', onVisible)
+
 render()
 function renderGroups(): void {
   shell(groupsHtml() + `<button class="ghost" id="back">→ חזרה</button>`)

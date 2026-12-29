@@ -641,3 +641,11 @@ details.ex>summary b::before{content:none}
 .grp-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .grp-pill { font-size: 12px; line-height: 1.4; background: #f3ece6; color: #5d5668; border-radius: 999px; padding: 1px 9px; }
 .grp-empty { margin: 12px 0 4px; padding: 12px; text-align: center; background: #fff8e8; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+
+/* continue where I stopped */
+.resume-box { text-align: center; background: #fff8e8; border: 2px solid #ffd98a; padding: 16px 14px; margin: 4px 0 16px; }
+.resume-box .resume-h { display: block; font-size: 20px; margin-bottom: 6px; }
+.resume-box .resume-what { font-size: 17px; font-weight: 700; margin: 4px 0 2px; }
+.resume-box .resume-where { font-size: 15px; color: var(--muted); margin: 0 0 6px; }
+.resume-box .primary { font-size: 19px; min-height: 56px; margin-top: 8px; }
+.resume-box .ghost.wide { min-height: 48px; font-size: 16px; margin-top: 10px; }
