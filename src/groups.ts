@@ -1,18 +1,10 @@
-// ---------- קבוצות ומשאבים להורים ----------
+// ---------- Parent groups & resources (multilingual UI) ----------
+import { t, type AreaKey, type PlatformKey, type PlaceKindKey } from './i18n'
+
 type Link = { name: string; desc?: string; url: string }
-type Area = 'ארצי' | 'השרון' | 'תל אביב והמרכז' | 'חיפה והצפון' | 'ירושלים והסביבה' | 'הדרום'
-type Place = { name: string; city: string; area: Area; platform: 'פייסבוק' | 'אתר' | 'אינסטגרם'; kind: 'קבוצת הורים' | 'מרכז מחוננים' | 'אתר מידע'; url: string; desc: string }
+type Area = AreaKey
+type Place = { name: string; city: string; area: Area; platform: PlatformKey; kind: PlaceKindKey; url: string; desc: string }
 
-const OURS: Link[] = [
-  { name: 'אתר התרגול החינמי חושבים בכיף', desc: 'תרגול חינמי לשלב ב׳, בלי הרשמה.', url: 'https://bronfmanmarina15620-crypto.github.io/gifted-prep/' },
-  { name: 'עמוד הפייסבוק חושבים בכיף', desc: 'חידות, סרטונים ועדכונים להורים.', url: 'https://www.facebook.com/profile.php?id=61597709984866' },
-  { name: 'קבוצת הוואטסאפ "חושבים בכיף – פידבק הורים"', desc: 'מקום לשאלות, פידבק ועדכונים מההורים.', url: 'https://chat.whatsapp.com/H6L5jeHPNT0AmgmK83oZ8M' },
-  { name: 'ערוץ היוטיוב חושבים בכיף', desc: 'סרטוני חידות קצרים עם הינשוף קוקי.', url: 'https://www.youtube.com/@hoshvim_bekef' },
-  { name: 'אינסטגרם חושבים בכיף', desc: 'חידות, כרטיסי מידע וטיפים להורים.', url: 'https://www.instagram.com/hoshvim_bekef/' },
-  { name: 'טיקטוק חושבים בכיף', desc: 'חידות חשיבה קצרות עם קוקי.', url: 'https://www.tiktok.com/@hoshvim_bekef' },
-]
-
-// מאגר מקומות להורים: 28 שהיו באתר + 63 מקומות מאומתים חדשים (25.12.2026)
 const PLACES: Place[] = [
   { name: 'מחוננים מכל הדורות – קהילת המחוננים של ישראל', city: 'כל הארץ', area: 'ארצי', platform: 'פייסבוק', kind: 'קבוצת הורים', url: 'https://www.facebook.com/groups/1769048090126413', desc: 'קהילה למחוננים בכל גיל ולכל מי שמתעניין במחוננות.' },
   { name: 'הורים למחוננים בכל הזמנים – ייעוץ, הכוונה, מבחני מחוננים', city: 'כל הארץ', area: 'ארצי', platform: 'פייסבוק', kind: 'קבוצת הורים', url: 'https://www.facebook.com/groups/2140293803167569', desc: 'קבוצת הורים לילדים לפני מבחני המחוננים ולילדים שכבר אותרו.' },
@@ -108,49 +100,43 @@ const PLACES: Place[] = [
 ]
 
 const AREAS: Area[] = ['ארצי', 'השרון', 'תל אביב והמרכז', 'חיפה והצפון', 'ירושלים והסביבה', 'הדרום']
-
-const MINISTRY: Link[] = [
-  { name: 'אגף מחוננים ומצטיינים', desc: 'העמוד הרשמי של האגף שאחראי לאיתור ולטיפוח מחוננים ומצטיינים.', url: 'https://minhal-pedagogy.education.gov.il/units/gifted/' },
-  { name: 'איתור מחוננים ומצטיינים', desc: 'מידע רשמי על תהליך האיתור, כולל מכתבים להורים ומבחני דוגמה.', url: 'https://mosdot.education.gov.il/students/gifted/find-gifted/' },
-  { name: 'פורטל הורים – תהליך האיתור', desc: 'הסבר להורים על שלבי האיתור.', url: 'https://parents.education.gov.il/gifted/primary-education-frameworks/acceptance-primary-education/' },
-  { name: 'פורטל הורים – מבחני קבלה לכיתות ב׳–ג׳', desc: 'לוח הזמנים הרשמי לשנתון שנבחן לראשונה.', url: 'https://parents.education.gov.il/gifted/primary-education-frameworks/first-test-b-and-c/' },
-  { name: 'מבחן הדגמה לשלב ב׳', desc: 'מבחן הדגמה רשמי להורדה.', url: 'https://meyda.education.gov.il/files/gifted/test-shlav2-example.pdf' },
-  { name: 'תיאור מבחן הקבלה לשלב ב׳', desc: 'תיאור רשמי של סוגי השאלות במבחן.', url: 'https://meyda.education.gov.il/files/gifted/test-shlav2-description.pdf' },
-  { name: 'מחוננים ומצטיינים במרחב הפדגוגי', desc: 'מאמרים וחומרים של משרד החינוך על מחוננות.', url: 'https://pop.education.gov.il/mechnanim-mitztaynim/' },
-]
+const WA = 'https://chat.whatsapp.com/H6L5jeHPNT0AmgmK83oZ8M'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const norm = (s: string) => s.toLowerCase().replace(/["'׳״\-–]/g, '').replace(/\s+/g, ' ').trim()
 
 const item = (l: Link) => `<li class="grp-item"><a href="${l.url}" target="_blank" rel="noopener">${l.name}</a>${l.desc ? `<span class="grp-desc">${l.desc}</span>` : ''}</li>`
-const list = (ls: Link[]) => `<ul class="grp-list">${ls.map(item).join('')}</ul>`
-
-const place = (p: Place) => `<li class="grp-item grp-place" data-area="${esc(p.area)}" data-find="${esc(norm([p.name, p.city, p.area, p.desc].join(' ')))}">
-      <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>
-      <span class="grp-meta"><span class="grp-pill">${esc(p.city)}</span><span class="grp-pill">${esc(p.platform)}</span><span class="grp-pill">${esc(p.kind)}</span></span>
-      <span class="grp-desc">${esc(p.desc)}</span></li>`
+const list = (ls: readonly Link[]) => `<ul class="grp-list">${ls.map(item).join('')}</ul>`
 
 export function groupsHtml(): string {
-  const chips = ['הכול', ...AREAS].map((a, i) => `<button type="button" class="grp-chip${i === 0 ? ' on' : ''}" data-area="${a === 'הכול' ? '' : a}" aria-pressed="${i === 0}">${a}</button>`).join('')
+  const u = t()
+  const place = (p: Place) => `<li class="grp-item grp-place" data-area="${esc(p.area)}" data-find="${esc(norm([p.name, p.city, p.area, u.groupsAreas[p.area], p.desc].join(' ')))}">
+      <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(p.name)}</a>
+      <span class="grp-meta"><span class="grp-pill" dir="auto">${esc(p.city)}</span><span class="grp-pill">${esc(u.groupsPlatforms[p.platform])}</span><span class="grp-pill">${esc(u.groupsKinds[p.kind])}</span></span>
+      <span class="grp-desc" dir="auto">${esc(p.desc)}</span></li>`
+
+  const chipItems: { key: string; label: string }[] = [{ key: '', label: u.groupsAllChip }, ...AREAS.map((a) => ({ key: a, label: u.groupsAreas[a] }))]
+  const chips = chipItems.map((c, i) => `<button type="button" class="grp-chip${i === 0 ? ' on' : ''}" data-area="${esc(c.key)}" aria-pressed="${i === 0}">${esc(c.label)}</button>`).join('')
   const sections = AREAS.map((a) => {
     const ps = PLACES.filter((p) => p.area === a)
-    return `<div class="grp-area" data-area="${a}"><h4 class="grp-region">${a} <span class="grp-n">(${ps.length})</span></h4><ul class="grp-list">${ps.map(place).join('')}</ul></div>`
+    return `<div class="grp-area" data-area="${esc(a)}"><h4 class="grp-region">${esc(u.groupsAreas[a])} <span class="grp-n">(${ps.length})</span></h4><ul class="grp-list">${ps.map(place).join('')}</ul></div>`
   }).join('')
-  return `<h2>קבוצות ומשאבים להורים 👪</h2>
-  <p class="lead">כאן ריכזנו ${PLACES.length} מקומות שבהם הורים יכולים לשאול, לשתף ולקרוא מידע: קבוצות הורים, מרכזי מחוננים ואתרי מידע, לפי אזור בארץ. לפני שמפרסמים בקבוצה, כדאי לקרוא את הכללים שלה.</p>
-  <section class="panel grp"><h3>חושבים בכיף</h3>${list(OURS)}</section>
+  return `<h2>${u.groupsTitle}</h2>
+  <p class="lead">${u.groupsLead(PLACES.length)}</p>
+  <section class="panel grp"><h3>${u.groupsOurTitle}</h3>${list(u.groupsOurLinks)}</section>
   <section class="panel grp grp-dir" id="grpDir">
-    <h3>מאגר הקבוצות, המרכזים ואתרי המידע</h3>
-    <label class="grp-label" for="grpSearch">חיפוש לפי עיר או שם</label>
-    <input class="grp-search" id="grpSearch" type="search" placeholder="למשל: כפר סבא, אשדוד, אמהות" autocomplete="off" enterkeyhint="search">
-    <div class="grp-chips" role="group" aria-label="סינון לפי אזור">${chips}</div>
-    <p class="grp-count" id="grpCount" aria-live="polite">מוצגים ${PLACES.length} מקומות</p>
+    <h3>${u.groupsDirTitle}</h3>
+    ${u.groupsHebrewDirNote ? `<p class="he-note">${u.groupsHebrewDirNote}</p>` : ''}
+    <label class="grp-label" for="grpSearch">${u.groupsSearchLabel}</label>
+    <input class="grp-search" id="grpSearch" type="search" placeholder="${esc(u.groupsSearchPlaceholder)}" autocomplete="off" enterkeyhint="search">
+    <div class="grp-chips" role="group" aria-label="${esc(u.groupsFilterAria)}">${chips}</div>
+    <p class="grp-count" id="grpCount" aria-live="polite">${u.groupsCountAll(PLACES.length)}</p>
     ${sections}
-    <p class="grp-empty" id="grpEmpty" hidden>לא מצאנו מקום מתאים. אפשר לנסות מילה אחרת או לבחור "הכול".</p>
+    <p class="grp-empty" id="grpEmpty" hidden>${u.groupsEmpty}</p>
   </section>
-  <section class="panel grp"><h3>מקורות רשמיים של משרד החינוך</h3>${list(MINISTRY)}
-    <p class="grp-intro">חושבים בכיף אינו קשור למשרד החינוך. המידע הרשמי נמצא בקישורים של המשרד. הרשימה המלאה של מרכזי המחוננים נמצאת במאגר למעלה, באזור ארצי.</p></section>
-  <div class="panel grp-invite">מכירים עוד קבוצה טובה להורי מחוננים? כתבו לנו בתגובות או ב<a href="https://chat.whatsapp.com/H6L5jeHPNT0AmgmK83oZ8M" target="_blank" rel="noopener">קבוצת הוואטסאפ</a> ונוסיף!</div>`
+  <section class="panel grp"><h3>${u.groupsMinistryTitle}</h3>${list(u.groupsMinistryLinks)}
+    <p class="grp-intro">${u.groupsMinistryIntro}</p></section>
+  <div class="panel grp-invite">${u.groupsInvite(WA)}</div>`
 }
 
 export function bindGroups(): void {
@@ -164,6 +150,7 @@ export function bindGroups(): void {
   const empty = dir.querySelector<HTMLElement>('#grpEmpty')!
   let area = ''
   const apply = () => {
+    const u = t()
     const words = norm(input.value).split(' ').filter(Boolean)
     let shown = 0
     for (const el of places) {
@@ -176,7 +163,7 @@ export function bindGroups(): void {
     }
     for (const sec of areas) sec.hidden = !sec.querySelector('.grp-place:not([hidden])')
     empty.hidden = shown > 0
-    count.textContent = shown === places.length ? `מוצגים ${shown} מקומות` : `מוצגים ${shown} מתוך ${places.length} מקומות`
+    count.textContent = shown === places.length ? u.groupsCountAll(shown) : u.groupsCountFiltered(shown, places.length)
   }
   input.addEventListener('input', apply)
   for (const c of chips) c.addEventListener('click', () => {
